@@ -63,6 +63,32 @@ exports.getEmployeeRules = [eidParam];
 // PUT /api/v1/emp/employees/:eid
 exports.updateEmployeeRules = checkExact([eidParam, ...employeeFieldRules(true)], { message: UNKNOWN_FIELDS_MSG });
 
+// GET /api/v1/emp/employees/search?department=&position=
+// need at least one of them, both have to be plain strings, max 100 chars (same as the model)
+const searchText = (field, label) =>
+  query(field)
+    .optional({ values: 'falsy' })
+    .isString().withMessage(`${label} must be a single text value`).bail()
+    .trim()
+    .notEmpty().withMessage(`${label} cannot be empty`)
+    .isLength({ max: 100 }).withMessage(`${label} must be at most 100 characters`);
+
+exports.searchEmployeeRules = checkExact(
+  [
+    query('department').custom((value, { req }) => {
+      // counts as given unless it's missing or just blank (arrays/objects get caught by isString below)
+      const given = (v) => v !== undefined && !(typeof v === 'string' && v.trim() === '');
+      if (!given(req.query.department) && !given(req.query.position)) {
+        throw new Error('Provide a department or position to search');
+      }
+      return true;
+    }),
+    searchText('department', 'Department'),
+    searchText('position', 'Position')
+  ],
+  { message: UNKNOWN_FIELDS_MSG }
+);
+
 // DELETE /api/v1/emp/employees?eid=xxx
 exports.deleteEmployeeRules = [
   query('eid')

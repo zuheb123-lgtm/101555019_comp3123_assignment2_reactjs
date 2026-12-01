@@ -15,6 +15,27 @@ exports.getAllEmployees = asyncHandler(async (req, res) => {
   });
 });
 
+// GET /api/v1/emp/employees/search?department=&position=  ->  200 (empty list if nothing matches)
+exports.searchEmployees = asyncHandler(async (req, res) => {
+  // validated + trimmed values only
+  const { department, position } = matchedData(req, { locations: ['query'] });
+  const employees = await employeeService.searchEmployees(req.user.id, { department, position });
+
+  // log which filters were used, not what was typed
+  logger.info('Employee search', {
+    userId: req.user.id,
+    byDepartment: !!department,
+    byPosition: !!position,
+    results: employees.length
+  });
+
+  res.status(200).json({
+    success: true,
+    count: employees.length,
+    employees
+  });
+});
+
 // POST /api/v1/emp/employees  ->  201
 exports.createEmployee = asyncHandler(async (req, res) => {
   // Only the validated employee fields are used

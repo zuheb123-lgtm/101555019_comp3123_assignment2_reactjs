@@ -2,6 +2,7 @@ const Employee = require('../models/Employee');
 const AppError = require('../utils/AppError');
 const logger = require('../utils/logger');
 const { toPicturePath, deletePictureByPath } = require('./fileService');
+const escapeRegex = require('../utils/escapeRegex');
 
 // Every query below filters by BOTH the employee ID and the owner (user) ID,
 // so a user can never read, change or delete another user's employee.
@@ -23,6 +24,15 @@ async function getOwnedEmployee(eid, userId) {
 
 async function listEmployees(userId) {
   return Employee.find({ user: userId }).sort({ created_at: -1 });
+}
+
+// partial, case-insensitive match on department and/or position.
+// always filtered by user so you only ever search your own employees
+async function searchEmployees(userId, { department, position }) {
+  const filter = { user: userId };
+  if (department) filter.department = { $regex: escapeRegex(department), $options: 'i' };
+  if (position) filter.position = { $regex: escapeRegex(position), $options: 'i' };
+  return Employee.find(filter).sort({ created_at: -1 });
 }
 
 // file = req.file from multer (or undefined if no pic was sent)
@@ -61,6 +71,7 @@ async function deleteEmployee(eid, userId) {
 module.exports = {
   getOwnedEmployee,
   listEmployees,
+  searchEmployees,
   createEmployee,
   updateEmployee,
   deleteEmployee

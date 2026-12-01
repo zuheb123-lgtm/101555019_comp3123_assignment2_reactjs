@@ -9,7 +9,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [x] Part 1 - DB name comp3123_assignment2, CORS (env, no wildcard), Helmet CORP for /uploads, backend .env.example
 - [x] Part 2 - Employee.profile_picture, Multer upload middleware, static /uploads, Multer errors -> error handler
 - [x] Part 3 - POST/PUT multipart, temp-file cleanup on ownership fail, old file delete on PUT/DELETE, no path traversal
-- [ ] Part 4 - GET /api/v1/emp/employees/search (department, position), validated, regex escaped, scoped to user
+- [x] Part 4 - GET /api/v1/emp/employees/search (department, position), validated, regex escaped, scoped to user
 - [ ] Part 5 - Postman collection updates (search + upload tests) + run against backend
 
 ### Frontend
@@ -41,7 +41,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 | Add employee + validation + picture upload | /10 | 2, 3, 12 | Not started |
 | Picture upload backend + frontend | /5 | 2, 3, 12, 13 | Backend done (Parts 2-3) |
 | View + Update with validation | /10 | 13 | Not started |
-| Search by dept/position | /10 | 4, 11 | Not started |
+| Search by dept/position | /10 | 4, 11 | Backend done (Part 4) |
 | Delete | /5 | 3, 10 | Backend done (Part 3) |
 | UI/UX material design | /10 | 10-14 | Not started |
 | Code organization modules/services | /5 | all | In progress (A1 src/ layout kept) |
@@ -240,3 +240,42 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 
 **Things you need to do manually**
 - Nothing. Note: the dev db has some test users from my runs (`testuser_a`, `p3_a_*`, `p3_b_*`, all fake, no employees left). Drop the db anytime if you want it clean.
+---
+
+## Part 4 - search endpoint
+
+**Files created / changed**
+- `backend/src/utils/escapeRegex.js` (new): escapes `. * + ? ^ $ { } ( ) | [ ] \` so the search text is matched as plain text
+- `backend/src/validators/employeeValidators.js`: new `searchEmployeeRules`
+  - at least one of department / position (blank or spaces only counts as missing)
+  - each one: optional, must be a single string (so `?department=a&department=b` and `department[$ne]=x` are rejected), trimmed, not empty, max 100 chars (same as the model)
+  - `checkExact` so unknown query params -> 400
+- `backend/src/services/employeeService.js`: `searchEmployees(userId, {department, position})`. Filter always starts with `{ user: userId }`, then adds `{ $regex: escaped, $options: 'i' }` for each given field (partial + case-insensitive, both = AND). Sorted newest first like the list.
+- `backend/src/controllers/employeeController.js`: `searchEmployees`. Uses `matchedData` (only validated/trimmed values), returns 200 `{ success, count, employees }`, the same shape as the list. No match -> `count: 0, employees: []`. The log only says which filters were used + the result count, not the typed text.
+- `backend/src/routes/employeeRoutes.js`: `GET /employees/search` is defined **before** `/employees/:eid`. Still behind JWT auth.
+
+**Endpoint**
+`GET /api/v1/emp/employees/search?department=<text>&position=<text>` (one or both) -> 200
+
+**Commands run + output**
+- Scratchpad test script (`part4_test.js`, not committed), users A + B, A has IT/Developer, IT Support/Senior Developer, Human Resources/HR Manager, R&D (East)/Researcher, B has IT/Developer. **25 passed, 0 failed**, 0 server 5xx:
+  - `department=it` -> Alice, Andy (case-insensitive partial, only A's)
+  - `position=dev` -> Developer + Senior Developer
+  - `department=IT&position=senior` -> Andy only (AND)
+  - `department=Marketing` -> 200 `{"success":true,"count":0,"employees":[]}`
+  - `department=  human  ` -> trimmed -> Amy. `department=&position=manager` -> Amy
+  - regex chars as text: `.*` -> 0 (doesn't match everything), `R&D (East)` -> Ari, `^Dev` -> 0, `(` -> 200 (no regex crash)
+  - 400s: no params, both empty, only spaces ("Provide a department or position to search"), 101 chars ("at most 100"), unknown param `salary` ("Unknown field(s)"), dept twice / `department[$ne]=x` / `department[$regex]=.*` ("Department must be a single text value")
+  - 100 chars -> 200
+  - B `department=IT` -> only Bob. B `position=e` -> only Bob (never sees A's)
+  - no JWT -> 401
+  - `GET /employees/:eid` still 200 (route order ok), search results include `profile_picture`
+- First run had 2 fails, but that was my test data ("Information Technology" doesn't contain "it"), so I changed it to "IT Support". Also tweaked the validator so array/object params get the clearer "must be a single text value" message instead of "Provide a department or position".
+- Test employees deleted afterwards.
+
+**How to test (Postman)**
+- Login, then GET `http://localhost:5000/api/v1/emp/employees/search?department=it` with `Authorization: Bearer <token>` -> 200
+- `?position=dev`, `?department=it&position=dev`, `?department=nothing` (-> `[]`), no params (-> 400)
+
+**Things you need to do manually**
+- Nothing.
