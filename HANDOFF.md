@@ -6,7 +6,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 
 ### Backend
 - [x] Part 0 - Repo setup, copy A1 into backend/, HANDOFF.md, npm install, server starts
-- [ ] Part 1 - DB name comp3123_assignment2, CORS (env, no wildcard), Helmet CORP for /uploads, backend .env.example
+- [x] Part 1 - DB name comp3123_assignment2, CORS (env, no wildcard), Helmet CORP for /uploads, backend .env.example
 - [ ] Part 2 - Employee.profile_picture, Multer upload middleware, static /uploads, Multer errors -> error handler
 - [ ] Part 3 - POST/PUT multipart, temp-file cleanup on ownership fail, old file delete on PUT/DELETE, no path traversal
 - [ ] Part 4 - GET /api/v1/emp/employees/search (department, position), validated, regex escaped, scoped to user
@@ -49,9 +49,9 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 ## Final checklist
 
 - [ ] Endpoints + exact status codes: signup 201, login 200, list 200, create 201, get 200, put 200, delete ?eid= 204, search 200, /health 200
-- [ ] DB name is comp3123_assignment2
-- [ ] CORS from env, no wildcard
-- [ ] Helmet allows /uploads images
+- [x] DB name is comp3123_assignment2
+- [x] CORS from env, no wildcard
+- [ ] Helmet allows /uploads images (header done in Part 1, real image check after Part 2)
 - [ ] Rate limit works + 429 shown in UI
 - [ ] Logging excludes passwords/secrets/tokens
 - [ ] Upload: type check, size check, unique name, no path traversal, old file deleted
@@ -102,3 +102,48 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 **Notes**
 - Your A1 Atlas cluster host doesn't resolve. If you want Atlas instead of local Mongo, check the cluster in the Atlas dashboard.
 - Something is already on localhost:27017 (local mongod or a Docker container). That's what local dev uses.
+
+---
+
+## Part 1 - DB name, CORS, Helmet, backend .env.example
+
+**Files changed**
+- `backend/src/config/db.js`: DB_NAME is now `comp3123_assignment2`
+- `backend/src/config/env.js`: CORS_ORIGIN is required now. It can be one url or a comma list. The server exits on start if it's `*` or empty. Exports `corsOrigins`. Default PORT is 5000.
+- `backend/src/app.js`: `cors` with origin = CORS_ORIGIN list, methods GET/POST/PUT/DELETE, allowed headers Authorization + Content-Type. Helmet `crossOriginResourcePolicy: { policy: 'cross-origin' }` so the frontend (different port) can load /uploads images. CORS runs before the rate limiter and routes.
+- `backend/src/controllers/healthController.js`: service name says Assignment 2
+- `backend/.env.example`: PORT, NODE_ENV, MONGODB_URI, JWT_SECRET, JWT_EXPIRES_IN, CORS_ORIGIN (placeholders only)
+- `backend/package.json` + `package-lock.json`: added `cors` ^2.8.6, renamed package to 101555019_comp3123_assignment2_backend
+- `backend/.env` (not committed): added `CORS_ORIGIN=http://localhost:5173,http://localhost:3000` (5173 = vite dev, 3000 = docker frontend)
+- Login/signup rate limiters untouched (still on /signup and /login in userRoutes.js)
+
+**Commands run + output**
+- `npm.cmd install cors`: added 2 packages
+- `CORS_ORIGIN=*` -> "CORS_ORIGIN must be the real frontend url(s), wildcard (*) is not allowed." exit 1. Same for `" , "`.
+- `GET /health` -> 200, `"name":"comp3123_assignment2"`, service "Assignment 2"
+- Origin http://localhost:5173 -> `Access-Control-Allow-Origin: http://localhost:5173` + `Cross-Origin-Resource-Policy: cross-origin`
+- Origin http://localhost:3000 -> ACAO http://localhost:3000
+- Origin http://evil.example -> no ACAO header (browser would block it)
+- Preflight OPTIONS PUT -> 204, Allow-Methods `GET,POST,PUT,DELETE`, Allow-Headers `Authorization,Content-Type`
+- 11 bad logins -> request 11 gets 429 `{"success":false,"status":429,"message":"Too many login attempts. Please try again after 15 minutes."}` (rate limit still works)
+- **Problem found:** requests 1-10 returned 500 instead of 401. The error log says `MongoServerError: Command find requires authentication`. Not a code bug. Port 27017 is the `mongodb` container (mongo:8.0.15) from your other docker project (api-gateway/keycloak/booking-service) and it has auth on. The connect works (that's why /health says connected), but any query fails. The client only got the generic "Internal server error" (no stack leaked).
+
+**How to test**
+1. `cd backend` then `npm.cmd start`
+2. `curl.exe -s http://localhost:5000/health` -> db name comp3123_assignment2
+3. `curl.exe -s -D - -o NUL -H "Origin: http://localhost:5173" http://localhost:5000/health` -> see Access-Control-Allow-Origin + Cross-Origin-Resource-Policy
+4. Same with `-H "Origin: http://evil.example"` -> no Access-Control-Allow-Origin
+
+**After review - separate dev mongo + re-test**
+- Ran `docker run -d --name comp3123-a2-mongo -p 27018:27017 -v comp3123_a2_mongo_dev:/data/db mongo:7` (pulled mongo:7, container started). Your other project's mongo on 27017 wasn't touched.
+- `MONGODB_URI=mongodb://localhost:27018` in `backend/.env` and `backend/.env.example`
+- Re-test after restart:
+  - `GET /health` -> 200, database connected, name comp3123_assignment2
+  - bad login -> **401** `Invalid username/email or password` (was 500 before, fixed)
+  - signup testuser_a -> **201** User created successfully (password not in the response)
+  - same signup again -> 409 Username already exists
+  - good login testuser_a -> 200 (only the status code was printed, token not shown)
+  - searched logs/app.log for the test password: not found
+- Committed Part 1 and pushed.
+
+**Note:** the dev mongo container must be running for local dev (`docker start comp3123-a2-mongo`).

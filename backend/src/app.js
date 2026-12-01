@@ -1,6 +1,8 @@
 const express = require('express');
 const helmet = require('helmet');
+const cors = require('cors');
 
+const config = require('./config/env');
 const requestLogger = require('./middleware/requestLogger');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
@@ -12,7 +14,17 @@ const employeeRoutes = require('./routes/employeeRoutes');
 const app = express();
 
 // Security headers
-app.use(helmet());
+// cross-origin CORP so the react app (diff port) can show images from /uploads
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' }
+}));
+
+// only let our frontend call the api (urls come from CORS_ORIGIN, no wildcard)
+app.use(cors({
+  origin: config.corsOrigins,
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Authorization', 'Content-Type']
+}));
 
 // Log every request
 app.use(requestLogger);

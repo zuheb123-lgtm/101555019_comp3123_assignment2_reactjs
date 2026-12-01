@@ -1,8 +1,8 @@
 const mongoose = require('mongoose');
 const logger = require('../utils/logger');
 
-// The database name as per the ass
-const DB_NAME = 'comp3123_assignment1';
+// db name for assignment 2
+const DB_NAME = 'comp3123_assignment2';
 
 async function connectDB(uri) {
   await mongoose.connect(uri, { dbName: DB_NAME });

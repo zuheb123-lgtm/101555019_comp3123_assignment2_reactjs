@@ -1,7 +1,7 @@
 {
-  "name": "101555019_comp3123_assignment1",
+  "name": "101555019_comp3123_assignment2_backend",
   "version": "1.0.0",
-  "description": "COMP3123 Assignment 1 - Secure Employee Management REST API (Node.js, Express, MongoDB)",
+  "description": "COMP3123 Assignment 2 - Employee Management REST API (backend) (Node.js, Express, MongoDB)",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
@@ -13,6 +13,7 @@
   "type": "commonjs",
   "dependencies": {
     "bcryptjs": "^2.4.3",
+    "cors": "^2.8.6",
     "dotenv": "^16.6.1",
     "express": "^4.22.3",
     "express-rate-limit": "^7.5.1",

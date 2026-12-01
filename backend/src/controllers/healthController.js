@@ -9,7 +9,7 @@ exports.getHealth = (req, res) => {
 
   res.status(healthy ? 200 : 503).json({
     status: healthy ? 'ok' : 'degraded',
-    service: 'COMP3123 Assignment 1 - Employee Management API',
+    service: 'COMP3123 Assignment 2 - Employee Management API',
     uptime_seconds: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
     database: {
