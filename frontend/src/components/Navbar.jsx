@@ -25,7 +25,7 @@ function Navbar() {
               Employees
             </Button>
             {user?.username && (
-              <Typography variant="body2" sx={{ mx: 1 }}>
+              <Typography variant="body2" sx={{ mx: 1, display: { xs: 'none', sm: 'block' } }}>
                 Hi, {user.username}
               </Typography>
             )}

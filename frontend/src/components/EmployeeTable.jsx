@@ -6,6 +6,10 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import EmployeeAvatar from './EmployeeAvatar'
 import { formatDate, formatSalary, fullName } from '../utils/format'
 
+// hide the less important columns on small screens so the table fits on a phone
+const hideXs = { display: { xs: 'none', sm: 'table-cell' } }
+const hideSmDown = { display: { xs: 'none', md: 'table-cell' } }
+
 // the employee table, used by the list page (and search results)
 function EmployeeTable({ employees, onDelete }) {
   return (
@@ -16,9 +20,9 @@ function EmployeeTable({ employees, onDelete }) {
             <TableCell>Picture</TableCell>
             <TableCell>Name</TableCell>
             <TableCell>Position</TableCell>
-            <TableCell>Department</TableCell>
-            <TableCell align="right">Salary</TableCell>
-            <TableCell>Date Joined</TableCell>
+            <TableCell sx={hideXs}>Department</TableCell>
+            <TableCell align="right" sx={hideSmDown}>Salary</TableCell>
+            <TableCell sx={hideSmDown}>Date Joined</TableCell>
             <TableCell align="center">Actions</TableCell>
           </TableRow>
         </TableHead>
@@ -32,16 +36,16 @@ function EmployeeTable({ employees, onDelete }) {
                 </TableCell>
                 <TableCell>
                   <Typography fontWeight={500}>{name}</Typography>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" color="text.secondary" sx={{ wordBreak: 'break-all' }}>
                     {emp.email}
                   </Typography>
                 </TableCell>
                 <TableCell>{emp.position}</TableCell>
-                <TableCell>{emp.department}</TableCell>
-                <TableCell align="right">{formatSalary(emp.salary)}</TableCell>
-                <TableCell>{formatDate(emp.date_of_joining)}</TableCell>
+                <TableCell sx={hideXs}>{emp.department}</TableCell>
+                <TableCell align="right" sx={hideSmDown}>{formatSalary(emp.salary)}</TableCell>
+                <TableCell sx={hideSmDown}>{formatDate(emp.date_of_joining)}</TableCell>
                 <TableCell align="center">
-                  <Box sx={{ display: 'flex', justifyContent: 'center', gap: 0.5 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'center', gap: 0.5, flexWrap: 'wrap' }}>
                     <Tooltip title="View">
                       <IconButton component={RouterLink} to={`/employees/${emp._id}`} aria-label={`View ${name}`} color="primary">
                         <VisibilityIcon />

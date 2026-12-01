@@ -21,7 +21,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [x] Part 11 - Search controls (backend search, debounced, Clear)
 - [x] Part 12 - Add employee page (validation, image picker + preview, FormData)
 - [x] Part 13 - View details + Edit pages (403/404 handling)
-- [ ] Part 14 - UX pass (theme, responsive, a11y, snackbars)
+- [x] Part 14 - UX pass (theme, responsive, a11y, snackbars)
 
 ### Docker + Docs
 - [ ] Part 15 - Dockerfiles, nginx.conf, docker-compose.yml (4 services), compose up --build
@@ -43,7 +43,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 | View + Update with validation | /10 | 13 | Done (Part 13) |
 | Search by dept/position | /10 | 4, 11 | Done (Parts 4 + 11) |
 | Delete | /5 | 3, 10 | Done (Parts 3 + 10) |
-| UI/UX material design | /10 | 10-14 | Not started |
+| UI/UX material design | /10 | 10-14 | Done (Parts 9-14) |
 | Code organization modules/services | /5 | all | In progress (A1 src/ layout kept) |
 
 ## Final checklist
@@ -617,3 +617,32 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 
 **Things you need to do manually**
 - Nothing. Screenshots for later: details page, edit page with preview, Access denied (two-user), not found.
+---
+
+## Part 14 - UX pass
+
+**Files created / changed** (all in `frontend/src/`)
+- `theme.js` (new): one MUI theme for the whole app. Primary blue `#1565c0`, teal secondary, light grey page background `#f4f6f8`, rounded corners (10), bold h4/h5, buttons not ALL CAPS, bold grey table headers. `responsiveFontSizes` makes headings smaller on phones.
+- `main.jsx`: wraps the app in `<ThemeProvider theme={theme}>` (CssBaseline inside it so the background color applies)
+- `components/EmployeeTable.jsx`: on phones (<600px) Department, Salary and Date Joined are hidden. On tablets (<900px) Salary and Date are hidden. Long emails wrap. Action buttons wrap instead of overflowing.
+- `components/Navbar.jsx`: "Hi, <username>" is hidden on phones so the bar fits
+- Everything else from Parts 9-13 was already OK (labels, keyboard, snackbars), so no other changes.
+
+**Commands run + output**
+- `npm.cmd run lint` exit 0, `npm.cmd run build` OK
+- UX browser test (headless Edge, scratchpad): **33 passed, 0 failed** (run before and after adding responsiveFontSizes):
+  - theme really applied: app bar `rgb(21,101,192)`, page background `rgb(244,246,248)`, buttons not uppercase
+  - keyboard: login field focused on load -> Tab -> password -> Tab -> Login button -> Enter logs in. On the list: focus Delete + Enter opens the dialog with focus on Cancel, Escape closes it.
+  - snackbars: success after delete, error snackbar after a failed (403) delete
+  - **375px phone**: login, signup, list, add, details, edit, access denied and 404 all have **0px sideways scroll**, every input has a label, every img has alt, exactly one h1
+  - phone list shows Picture/Name/Position/Actions, action buttons still visible. Navbar shows Logout, hides "Hi".
+  - 768px tablet: no sideways scroll, shows Department too
+  - no JS errors or React warnings in the console
+- Looked at screenshots (desktop list, phone list, phone add form): table fits on the phone, form is 1 column, theme looks consistent. (The plain blue circle on Alice is the actual test picture, profile.png is a solid blue square.)
+
+**How to test**
+- Browser DevTools -> device toolbar -> iPhone SE (375px): list, add, details, edit should all fit with no sideways scroll
+- Tab through the login form, and use Tab/Enter/Escape on the delete dialog
+
+**Things you need to do manually**
+- Nothing.
