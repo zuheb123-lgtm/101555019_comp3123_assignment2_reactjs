@@ -15,7 +15,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 ### Frontend
 - [x] Part 6 - Vite React app + deps + folders + .env.example
 - [x] Part 7 - axiosClient, authApi, employeeApi, errorMessage util
-- [ ] Part 8 - AuthContext, ProtectedRoute, routes, Navbar, logout with replace
+- [x] Part 8 - AuthContext, ProtectedRoute, routes, Navbar, logout with replace
 - [ ] Part 9 - Login + Signup pages
 - [ ] Part 10 - Employee list page (table, states, delete dialog)
 - [ ] Part 11 - Search controls (backend search, debounced, Clear)
@@ -36,7 +36,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 | Deploy frontend Docker | /5 | 15 | Not started |
 | GitHub commits + README + screenshots | /10 | all, 16, 17 | Not started |
 | Signup | /7 | 9 | Not started |
-| Login + Logout | /8 | 8, 9 | Not started |
+| Login + Logout | /8 | 8, 9 | Logout + routing done (Part 8), login page next |
 | List employees good design | /10 | 10 | Not started |
 | Add employee + validation + picture upload | /10 | 2, 3, 12 | Not started |
 | Picture upload backend + frontend | /5 | 2, 3, 12, 13 | Backend done (Parts 2-3) |
@@ -56,8 +56,8 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [ ] Logging excludes passwords/secrets/tokens
 - [x] Upload: type check, size check, unique name, no path traversal, old file deleted
 - [ ] Frontend error messages: 401, 409, 400, expired session, 403, 404, 429, network, bad file
-- [ ] Protected routes + logout + back button can't reach protected pages
-- [ ] Session survives refresh
+- [x] Protected routes + logout + back button can't reach protected pages
+- [x] Session survives refresh
 - [ ] Token never console.logged
 - [ ] Two-user test: A and B can't see/search/open/edit/delete each other's employees (even via URL)
 - [ ] docker compose up --build starts 4 services
@@ -381,6 +381,39 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 
 **How to test**
 - Nothing is visible in the browser yet (pages use these in Parts 8-13). Lint/build: `cd frontend`, `npm.cmd run lint`, `npm.cmd run build`.
+
+**Things you need to do manually**
+- Nothing.
+---
+
+## Part 8 - auth context, routes, navbar
+
+**Files created / changed** (all in `frontend/src/`)
+- `context/authContext.js`: the context object
+- `context/AuthProvider.jsx`: `token` + `user` state, starting from localStorage (survives refresh). `login(token, user)` saves the session. `logout()` = `clearSession()` + `queryClient.clear()` (no cached employees left for the next user) + `navigate('/login', { replace: true })`.
+- `context/useAuth.js`: `useAuth()` hook (throws if used outside the provider)
+  - (3 small files instead of 1 because the Vite eslint rule wants component files to only export components)
+- `components/ProtectedRoute.jsx`: not logged in -> `<Navigate to="/login" replace />`
+- `components/PublicOnlyRoute.jsx`: logged in + on /login or /signup -> `<Navigate to="/employees" replace />`
+- `components/Navbar.jsx`: MUI AppBar "Employee Management App". Logged out: Login + Sign Up buttons. Logged in: Employees, "Hi, <username>", Logout (with icon).
+- `pages/NotFoundPage.jsx`: 404 page with a button back to employees
+- `pages/LoginPage, SignupPage, EmployeeListPage, AddEmployeePage, EmployeeDetailsPage, EditEmployeePage`: **placeholders** (just a heading, details/edit show the id). The real pages come in Parts 9-13.
+- `App.jsx`: routes `/` -> /employees, `/login` + `/signup` (public only), `/employees`, `/employees/add`, `/employees/:id`, `/employees/:id/edit` (protected), `*` -> NotFound
+- `main.jsx`: QueryClientProvider (no retry on 4xx like 403/404, 1 retry for network/5xx, no refetch on window focus) -> BrowserRouter -> AuthProvider -> CssBaseline + App
+- Removed `.gitkeep` from components/, context/, pages/
+
+**Commands run + output**
+- `npm.cmd run lint` exit 0, `npm.cmd run build` built OK
+- Browser test: installed `playwright-core` in my **scratchpad** (not in the project) and used the Edge that's on Windows, headless. Backend + `npm run dev` running. The session was put in localStorage the same way the app does it (the real login form is Part 9). **30 passed, 0 failed**:
+  - logged out: `/`, `/employees`, `/employees/add`, `/employees/abc`, `/employees/abc/edit` -> /login. Navbar shows the title + Login/Sign Up, no Logout. `/signup` works, unknown url -> 404 page.
+  - logged in: /employees shows, navbar shows Logout + "Hi, <username>". /login, /signup and / -> /employees. **Refresh keeps the session.** Add/details/edit routes work, 404 still shows the logged in navbar.
+  - Logout -> /login, localStorage cleared, navbar back to Login/Sign Up. **Pressed Back 4 times: never showed a protected page** (always ended on /login). Typing /employees -> /login. Refresh after logout -> still logged out.
+  - no console errors, token never in the console
+
+**How to test**
+1. Backend + `cd frontend`, `npm.cmd run dev`, open http://localhost:5173
+2. Logged out: try http://localhost:5173/employees -> you land on /login. Try /whatever -> 404 page.
+3. (Real login comes in Part 9.) For now, to see the logged in navbar: log in with Postman, then in the browser DevTools console run `localStorage.setItem('ema_token','<token>'); localStorage.setItem('ema_user', JSON.stringify({username:'usera'}))` and refresh. Then click Logout and press Back, you should stay on /login.
 
 **Things you need to do manually**
 - Nothing.
