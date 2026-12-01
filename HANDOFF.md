@@ -19,7 +19,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [x] Part 9 - Login + Signup pages
 - [x] Part 10 - Employee list page (table, states, delete dialog)
 - [x] Part 11 - Search controls (backend search, debounced, Clear)
-- [ ] Part 12 - Add employee page (validation, image picker + preview, FormData)
+- [x] Part 12 - Add employee page (validation, image picker + preview, FormData)
 - [ ] Part 13 - View details + Edit pages (403/404 handling)
 - [ ] Part 14 - UX pass (theme, responsive, a11y, snackbars)
 
@@ -38,8 +38,8 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 | Signup | /7 | 9 | Done (Part 9) |
 | Login + Logout | /8 | 8, 9 | Done (Parts 8-9) |
 | List employees good design | /10 | 10 | Done (Part 10) |
-| Add employee + validation + picture upload | /10 | 2, 3, 12 | Not started |
-| Picture upload backend + frontend | /5 | 2, 3, 12, 13 | Backend done (Parts 2-3) |
+| Add employee + validation + picture upload | /10 | 2, 3, 12 | Done (Parts 2, 3, 12) |
+| Picture upload backend + frontend | /5 | 2, 3, 12, 13 | Backend + add page done, edit in Part 13 |
 | View + Update with validation | /10 | 13 | Not started |
 | Search by dept/position | /10 | 4, 11 | Done (Parts 4 + 11) |
 | Delete | /5 | 3, 10 | Done (Parts 3 + 10) |
@@ -536,3 +536,47 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 
 **Things you need to do manually**
 - Nothing. Screenshot for later: search by department, by position, and the no-results message.
+---
+
+## Part 12 - Add employee page
+
+**Files created / changed** (all in `frontend/src/`)
+- `utils/employeeValidation.js` (new): `validateEmployee` with the same rules as A1 `employeeValidators.js`:
+  - first/last name required, max 50. Position/department required, max 100.
+  - email required, valid, max 100
+  - salary required, > 0, max 10,000,000
+  - date of joining required, YYYY-MM-DD, not in the future
+  - `validatePicture(file)`: jpeg/png/webp, the mimetype AND the extension have to match (same as multer), max 2 MB. Also `todayString()`, `PICTURE_ACCEPT`.
+- `components/ImagePicker.jsx` (new): avatar preview (person icon if empty) + "Choose picture" button. The real `<input type=file>` is hidden and the button clicks it, so it works with the keyboard (a `<label>` button can't be tabbed to). Remove button, "Selected: <file>", help text "Optional. JPEG, PNG or WEBP, max 2 MB." which turns into the error (role=alert).
+- `components/EmployeeForm.jsx` (new, **Part 13 Edit will reuse it**): controlled form, MUI Grid (2 columns, 1 on small screens).
+  - Fields: First name, Last name, Email, Position, Department, Salary (`$` adornment, number), Date of joining (date input, `max` = today). All labelled + required, with maxLength like the backend.
+  - Validates on submit, then live as you type. A bad picture is rejected right away (not kept) and the submit is blocked until it's removed/replaced.
+  - Preview uses FileReader (data url), so it works fine with React StrictMode.
+  - Sends trimmed values. Backend errors: 400 -> under each field, 409 -> under email, 413 / picture 400 -> picture error (and the file is dropped), anything else -> alert. "Saving..." + everything disabled while saving.
+- `pages/AddEmployeePage.jsx`: Paper + form. Submit = `createEmployee(toFormData(values, picture))` (multipart) -> refresh the list cache -> `/employees` with a success message. Cancel -> /employees.
+- `pages/EmployeeListPage.jsx`: shows the success message from add/edit as a snackbar, then clears it from history (a refresh doesn't show it again)
+
+**Commands run + output**
+- `npm.cmd run lint` exit 0, `npm.cmd run build` OK
+- Browser test (headless Edge, scratchpad). Runs 1-2 failed because of MY test: MUI adds " *" to required labels so exact label matching found nothing, and I read the h1 before the page rendered. Debugged (page rendered fine, no errors) and fixed the test.
+- Run 2 also showed one app tweak: after a server-side picture error the bad file stayed attached. Now it gets dropped like a client-side bad file. Reset the test data (a test crash had skipped cleanup), reran: **38 passed, 0 failed**, backend 0 x 5xx, uploads/ clean:
+  - Add Employee button -> page, 7 labelled fields, date max = today
+  - empty submit -> "Please fix the highlighted fields." + 7 "... is required" + **no POST sent**
+  - bad email, salary -5 / 0 / 20,000,000, future date -> right messages. First name stops at 50 chars.
+  - "Choose picture" opens the file picker with the **keyboard (Enter)**
+  - .txt, .gif, png-named-.jpg, 2.5 MB -> right picture errors. Submit blocked while the error shows, Remove clears it.
+  - valid png -> preview (data:image/png) + "Selected: profile.png"
+  - submit -> "Saving..." + disabled, sent as **multipart/form-data** -> list + "Dana Lee was added." snackbar, new row with the uploaded picture loaded, `$58,000.50`, `Aug 20, 2024`. Refresh doesn't show the snackbar again.
+  - duplicate email -> 409 under email. `a@b.c` -> backend 400 under email.
+  - fake server 413 -> picture error + alert, file dropped, submit blocked until Remove
+  - server down -> network alert, stays on the page
+  - add with no picture -> initials "NN" in the table. Cancel -> /employees.
+  - no JS errors in console. Backend had exactly the 2 expected employees.
+
+**How to test**
+1. Login -> Add Employee
+2. Click Add Employee empty -> all errors. Pick a .txt -> picture error. Pick a png -> preview.
+3. Fill everything -> Add -> back on the list with a green snackbar + the picture in the table
+
+**Things you need to do manually**
+- Nothing. Screenshots for later: add form with errors, picture preview, success snackbar.

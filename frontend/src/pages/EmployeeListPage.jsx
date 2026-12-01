@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, Box, Button, CircularProgress, Container, LinearProgress, Paper, Snackbar, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
@@ -16,7 +16,19 @@ import useDebounce from '../utils/useDebounce'
 function EmployeeListPage() {
   const queryClient = useQueryClient()
   const [toDelete, setToDelete] = useState(null)
-  const [snack, setSnack] = useState(null) // { severity, message }
+  const location = useLocation()
+  const navigate = useNavigate()
+  // add/edit pages send a success message over when they come back here
+  const [snack, setSnack] = useState(() =>
+    location.state?.message ? { severity: 'success', message: location.state.message } : null
+  ) // { severity, message }
+
+  // clear that message from history so a refresh doesnt show it again
+  useEffect(() => {
+    if (location.state?.message) {
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [location, navigate])
   const [filters, setFilters] = useState({ department: '', position: '' })
 
   // only search after they stop typing
