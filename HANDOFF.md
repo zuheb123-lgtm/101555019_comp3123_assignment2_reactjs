@@ -7,7 +7,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 ### Backend
 - [x] Part 0 - Repo setup, copy A1 into backend/, HANDOFF.md, npm install, server starts
 - [x] Part 1 - DB name comp3123_assignment2, CORS (env, no wildcard), Helmet CORP for /uploads, backend .env.example
-- [ ] Part 2 - Employee.profile_picture, Multer upload middleware, static /uploads, Multer errors -> error handler
+- [x] Part 2 - Employee.profile_picture, Multer upload middleware, static /uploads, Multer errors -> error handler
 - [ ] Part 3 - POST/PUT multipart, temp-file cleanup on ownership fail, old file delete on PUT/DELETE, no path traversal
 - [ ] Part 4 - GET /api/v1/emp/employees/search (department, position), validated, regex escaped, scoped to user
 - [ ] Part 5 - Postman collection updates (search + upload tests) + run against backend
@@ -39,7 +39,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 | Login + Logout | /8 | 8, 9 | Not started |
 | List employees good design | /10 | 10 | Not started |
 | Add employee + validation + picture upload | /10 | 2, 3, 12 | Not started |
-| Picture upload backend + frontend | /5 | 2, 3, 12, 13 | Not started |
+| Picture upload backend + frontend | /5 | 2, 3, 12, 13 | In progress (Part 2 middleware done) |
 | View + Update with validation | /10 | 13 | Not started |
 | Search by dept/position | /10 | 4, 11 | Not started |
 | Delete | /5 | 3, 10 | Not started |
@@ -147,3 +147,46 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - Committed Part 1 and pushed.
 
 **Note:** the dev mongo container must be running for local dev (`docker start comp3123-a2-mongo`).
+
+---
+
+## Part 2 - profile_picture field, Multer upload, /uploads static, upload errors
+
+**Files created / changed**
+- `backend/src/models/Employee.js`: new `profile_picture` field (String, default null, max 200, holds a path like `/uploads/<file>`). Clients still can't set it in a JSON body, because the validators use `checkExact` so it counts as an unknown field. The server sets it in Part 3.
+- `backend/src/middleware/upload.js` (new): Multer disk storage in `backend/uploads`.
+  - field name `profile_picture`, single file, optional
+  - filename = 32 random hex chars (crypto) + extension picked from the mimetype. The original name is never used.
+  - only jpeg/png/webp. Both the mimetype AND the extension must match (e.g. image/jpeg needs .jpg/.jpeg)
+  - limits: 2 MB file, 1 file, 20 fields, 10kb per text field
+  - exports `UPLOAD_DIR`, `MAX_FILE_SIZE`, `uploadProfilePicture`
+- `backend/src/middleware/errorHandler.js`: handles `multer.MulterError`: LIMIT_FILE_SIZE -> 413, LIMIT_UNEXPECTED_FILE -> 400, any other multer error -> 400. A wrong type comes from the fileFilter as an AppError 400. Same JSON shape as A1 (`success, status, message, errors[]`).
+- `backend/src/app.js`: `app.use('/uploads', express.static(UPLOAD_DIR, { index: false, dotfiles: 'ignore' }))`. It's outside /api so the API rate limiter doesn't hit images.
+- `backend/package.json` + lock: added `multer` ^2.5.0
+- Routes aren't using the middleware yet. That's Part 3.
+
+**Commands run + output**
+- `npm.cmd install multer`: added 4 packages
+- Tested the middleware with a throwaway harness in the scratchpad (real upload.js + real errorHandler, not committed):
+  - valid png + text field -> 200, saved as `b672...0452.png`, text field still parsed
+  - image/jpeg mimetype with .png ext -> 400 "Profile picture must be a JPEG, PNG or WEBP image"
+  - png bytes with .txt ext -> 400
+  - text/plain file -> 400
+  - image/gif -> 400
+  - 3 MB .jpg -> **413** "Profile picture is too large. Max size is 2 MB." (multer removed the partial file, nothing left behind)
+  - wrong field name `photo` -> 400 "Unexpected file field..."
+  - original filename `../../evil.png` -> saved as random name inside uploads/, nothing written outside
+  - no file -> 200 (picture is optional)
+- Real server (`npm start`):
+  - `GET /uploads/<test png>` -> 200, `Content-Type: image/png`, `Cross-Origin-Resource-Policy: cross-origin`, `X-Content-Type-Options: nosniff`
+  - `/uploads/nope.png` -> 404 JSON, `/uploads/.gitkeep` -> 404, `/uploads/` -> 404 (no listing)
+  - `/uploads/..%2f.env` and `/uploads/../package.json` -> 404
+  - `/health` -> 200
+- Deleted the test images afterwards. uploads/ only has `.gitkeep` again.
+
+**How to test**
+- Upload through the real API comes in Part 3. For now: start the backend, drop any .png into `backend/uploads/`, open `http://localhost:5000/uploads/<name>.png` in the browser (should show), then delete the file.
+- `http://localhost:5000/uploads/.gitkeep` -> 404
+
+**Things you need to do manually**
+- Nothing. (The dev mongo container `comp3123-a2-mongo` has to be running when you start the backend.)

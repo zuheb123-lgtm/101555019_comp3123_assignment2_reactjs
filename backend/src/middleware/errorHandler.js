@@ -1,5 +1,6 @@
 const logger = require('../utils/logger');
 const AppError = require('../utils/AppError');
+const multer = require('multer');
 
 // Centralized error handler- evrgy wrror is here
 // and is returned as a consistent JSON response
@@ -14,6 +15,19 @@ const errorHandler = (err, req, res, next) => {
     statusCode = err.statusCode;
     message = err.message;
     details = err.details;
+  } else if (err instanceof multer.MulterError) {
+    // upload errors from multer
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      statusCode = 413;
+      message = 'Profile picture is too large. Max size is 2 MB.';
+    } else if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+      statusCode = 400;
+      message = 'Unexpected file field. Only one file called profile_picture is allowed.';
+    } else {
+      statusCode = 400;
+      message = `Upload error: ${err.message}`;
+    }
+    details = [{ field: err.field || 'profile_picture', message }];
   } else if (err.type === 'entity.parse.failed') {
     // Malformed JSON body
     statusCode = 400;

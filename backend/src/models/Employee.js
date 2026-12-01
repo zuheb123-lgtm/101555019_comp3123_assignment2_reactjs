@@ -43,6 +43,13 @@ const employeeSchema = new mongoose.Schema(
       trim: true,
       maxlength: 100
     },
+    // path to the pic like /uploads/<file>, null if there's no pic
+    profile_picture: {
+      type: String,
+      default: null,
+      trim: true,
+      maxlength: 200
+    },
     // Relationship: the user who created this employee
     user: {
       type: mongoose.Schema.Types.ObjectId,

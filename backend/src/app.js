@@ -7,6 +7,7 @@ const requestLogger = require('./middleware/requestLogger');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 const { apiLimiter } = require('./middleware/rateLimiters');
+const { UPLOAD_DIR } = require('./middleware/upload');
 const healthRoutes = require('./routes/healthRoutes');
 const userRoutes = require('./routes/userRoutes');
 const employeeRoutes = require('./routes/employeeRoutes');
@@ -31,6 +32,10 @@ app.use(requestLogger);
 
 // Parse JSON bodies (max 10kb to block oversized payloads)
 app.use(express.json({ limit: '10kb' }));
+
+// serve the uploaded pics, e.g. /uploads/abc123.jpg
+// no folder listing and dotfiles (.gitkeep) are hidden, missing files fall to the 404 handler
+app.use('/uploads', express.static(UPLOAD_DIR, { index: false, dotfiles: 'ignore' }));
 
 // Health check
 app.use('/health', healthRoutes);
