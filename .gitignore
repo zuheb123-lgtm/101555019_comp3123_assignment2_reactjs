@@ -1,0 +1,19 @@
+# dependencies
+node_modules/
+
+# env files (keep only the examples)
+.env
+.env.*
+!.env.example
+
+# uploaded images (keep the folder with .gitkeep)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# log files
+logs/*.log
+**/logs/*.log
+
+# build output
+build/
+dist/
