@@ -1,0 +1,12 @@
+# keep these out of the image
+node_modules
+npm-debug.log
+.env
+.env.*
+!.env.example
+logs
+uploads
+postman_collection
+Dockerfile
+.dockerignore
+.gitignore

@@ -24,7 +24,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [x] Part 14 - UX pass (theme, responsive, a11y, snackbars)
 
 ### Docker + Docs
-- [ ] Part 15 - Dockerfiles, nginx.conf, docker-compose.yml (4 services), compose up --build
+- [x] Part 15 - Dockerfiles, nginx.conf, docker-compose.yml (4 services), compose up --build
 - [ ] Part 16 - README.md (prof's sections)
 - [ ] Part 17 - Final check, screenshot list, ZIPs
 
@@ -32,8 +32,8 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 
 | Rubric item | Marks | Part(s) | Status |
 |---|---|---|---|
-| Deploy backend Docker | /5 | 15 | Not started |
-| Deploy frontend Docker | /5 | 15 | Not started |
+| Deploy backend Docker | /5 | 15 | Done (Part 15) |
+| Deploy frontend Docker | /5 | 15 | Done (Part 15) |
 | GitHub commits + README + screenshots | /10 | all, 16, 17 | Not started |
 | Signup | /7 | 9 | Done (Part 9) |
 | Login + Logout | /8 | 8, 9 | Done (Parts 8-9) |
@@ -51,17 +51,17 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [ ] Endpoints + exact status codes: signup 201, login 200, list 200, create 201, get 200, put 200, delete ?eid= 204, search 200, /health 200
 - [x] DB name is comp3123_assignment2
 - [x] CORS from env, no wildcard
-- [ ] Helmet allows /uploads images (header done in Part 1, real image check after Part 2)
+- [x] Helmet allows /uploads images (thumbnails load cross-origin, Parts 10-15)
 - [x] Rate limit works + 429 shown in UI
-- [ ] Logging excludes passwords/secrets/tokens
+- [x] Logging excludes passwords/secrets/tokens
 - [x] Upload: type check, size check, unique name, no path traversal, old file deleted
-- [ ] Frontend error messages: 401, 409, 400, expired session, 403, 404, 429, network, bad file
+- [x] Frontend error messages: 401, 409, 400, expired session, 403, 404, 429, network, bad file
 - [x] Protected routes + logout + back button can't reach protected pages
 - [x] Session survives refresh
-- [ ] Token never console.logged
+- [x] Token never console.logged
 - [x] Two-user test: A and B can't see/search/open/edit/delete each other's employees (even via URL)
-- [ ] docker compose up --build starts 4 services
-- [ ] Uploads persisted with volume
+- [x] docker compose up --build starts 4 services
+- [x] Uploads persisted with volume
 - [x] Postman collection updated
 - [ ] README sections complete
 - [ ] .env.example in root, backend, frontend
@@ -646,3 +646,48 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 
 **Things you need to do manually**
 - Nothing.
+---
+
+## Part 15 - Docker
+
+**Files created**
+- `backend/Dockerfile`: `node:20-alpine`, `npm ci --omit=dev`, copies only `src/`, makes `uploads/` + `logs/` owned by the `node` user, **runs as non-root `node`**, `NODE_ENV=production`, `EXPOSE 5000`, `HEALTHCHECK` = `wget http://localhost:5000/health` every 30s (fails if the DB is down because /health returns 503 then)
+- `backend/.dockerignore`: node_modules, .env*, logs, uploads, postman_collection, Dockerfile...
+- `frontend/Dockerfile`: multi-stage. **Build** (`node:20-alpine`, `npm ci`, `ARG VITE_API_URL=http://localhost:5000` -> `npm run build`) -> **serve** (`nginx:alpine`, copies `dist/` + nginx.conf, port 80)
+- `frontend/nginx.conf`: `try_files $uri $uri/ /index.html` (**SPA fallback**, so refreshing `/employees/123` works), long cache for hashed `/assets/`, `no-cache` on index.html, `server_tokens off`
+- `frontend/.dockerignore`: node_modules, dist, .env*...
+- `docker-compose.yml`, 4 services:
+  - `mongo` (mongo:7): named volume `mongo_data`, **no ports published** (only the containers can reach it), healthcheck = mongosh ping
+  - `mongo-express` (1.0.2): `8081:8081`, basic auth from `MONGO_EXPRESS_USERNAME` / `MONGO_EXPRESS_PASSWORD` in .env (compose refuses to start if they're missing)
+  - `backend`: build ./backend, `5000:5000`, `env_file: .env` (JWT_SECRET, JWT_EXPIRES_IN), plus fixed `MONGODB_URI=mongodb://mongo:27017/comp3123_assignment2`, `CORS_ORIGIN=http://localhost:3000`, `PORT`, `NODE_ENV`. Named volume `uploads_data:/app/uploads`, healthcheck, waits for mongo healthy.
+  - `frontend`: build ./frontend with `VITE_API_URL=http://localhost:5000`, `3000:80`, waits for backend healthy
+- `.env.example` (root): JWT_SECRET, JWT_EXPIRES_IN, MONGO_EXPRESS_USERNAME, MONGO_EXPRESS_PASSWORD (placeholders only)
+- `.env` (root, **not committed**): real random JWT secret + mongo-express password, generated with node crypto right into the file and never printed. `git check-ignore` confirms it's ignored.
+- No secrets in docker-compose.yml or either Dockerfile (searched).
+
+**Commands run + output**
+- Ports 3000/5000/8081 were free (your other project uses 27017/9000/8181/6379/5432, untouched)
+- `docker compose config --quiet` -> exit 0
+- `docker compose up --build -d` -> both images built (vite build OK inside the container), 2 volumes + network created, mongo healthy -> mongo-express + backend started -> backend healthy -> frontend started. Exit 0.
+- `docker compose ps`: backend Up (healthy) 5000, frontend Up 3000->80, mongo Up (healthy) **27017/tcp only (not published)**, mongo-express Up 8081
+- `GET :5000/health` -> 200, db connected, `comp3123_assignment2`
+- `:3000/` -> 200 text/html. `:3000/employees/abc/edit` -> 200 index.html (nginx SPA fallback)
+- built JS contains `http://localhost:5000` and NOT `backend:5000` (the browser url is correct)
+- CORS: Origin localhost:3000 allowed. 5173 not allowed in docker (CORS_ORIGIN is only 3000 there).
+- mongo-express: no login -> 401, login from .env -> 200
+- inside backend container: `whoami` = node, /app has only logs, node_modules, package files, src, uploads (no .env, no postman), uploads owned by node
+- **Browser end-to-end against the docker app (headless Edge): 11 passed, 0 failed**: signup A+B in the UI, B adds an employee, A sees an empty list, A adds Alice **with picture** (thumbnail loads from `http://localhost:5000/uploads/...`), adds Carl, list shows only A's 2, search "eng" -> Alice, view, edit -> updated, delete -> gone, deep link refresh to B's employee -> nginx serves the app + "Access denied", logout + back -> /login, no console errors
+- **Persistence**: `docker compose down` (no -v) + `docker compose up -d` -> backend healthy again -> **3 passed**: same user can log in, Alice still there, **same picture url still serves the file** (uploads_data + mongo_data volumes work)
+- Logs check (compose logs + /app/logs/app.log, the ones after the restart): JWT secret, mongo-express password, test password and any JWT-looking token -> **none found**, 0 x 5xx
+
+**How to test**
+1. Copy `.env.example` to `.env` in the repo root and put real values in (already done on your machine)
+2. `docker compose up --build`
+3. App: http://localhost:3000. API: http://localhost:5000/health. Mongo Express: http://localhost:8081 (login from .env)
+4. `docker compose down` keeps the data. `docker compose down -v` wipes the db + pictures.
+
+**Things you need to do manually**
+- The docker stack is **still running** so you can look at it. Stop it with `docker compose down` when you're done (local dev uses port 5000 too).
+- Your mongo-express login is in the root `.env` (`MONGO_EXPRESS_USERNAME` / `MONGO_EXPRESS_PASSWORD`). Open the file to see it. I didn't print it.
+- **Heads up:** `node:20` reached end-of-life in April 2026 (no more security updates). I used `node:20-alpine` because the instructions asked for it. If the prof doesn't require 20, swapping both Dockerfiles to `node:22-alpine` is a one-line change each.
+- The docker db has the test users `dock_a_*` / `dock_b_*` (fake) + Alice. `docker compose down -v` clears it if you want a clean db for screenshots.
