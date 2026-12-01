@@ -13,7 +13,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [x] Part 5 - Postman collection updates (search + upload tests) + run against backend
 
 ### Frontend
-- [ ] Part 6 - Vite React app + deps + folders + .env.example
+- [x] Part 6 - Vite React app + deps + folders + .env.example
 - [ ] Part 7 - axiosClient, authApi, employeeApi, errorMessage util
 - [ ] Part 8 - AuthContext, ProtectedRoute, routes, Navbar, logout with replace
 - [ ] Part 9 - Login + Signup pages
@@ -321,3 +321,32 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 **Things you need to do manually**
 - In the Postman app, if the upload requests can't find the file, re-pick it in Body -> form-data -> profile_picture from `backend/postman_collection/test-files/`.
 - Expired JWT screenshot: set `JWT_EXPIRES_IN=1m` in backend/.env, restart, log in, wait over 1 minute, then send "Expired JWT" -> 401 "Token has expired". Put `JWT_EXPIRES_IN=1h` back after.
+---
+
+## Part 6 - Vite React app setup
+
+**Files created / changed** (all in `frontend/`)
+- Scaffolded with `npx.cmd -y create-vite@9.4.0 frontend --template react --no-immediate --no-interactive --eslint --no-devtools` (React 19, Vite 8, JavaScript, ESLint)
+- Removed the template demo: `README.md` (only the root README is ours), `src/App.css`, `src/assets/*` (hero.png, react.svg, vite.svg), `public/icons.svg`
+- `src/App.jsx`: just a starter page with an MUI heading "Employee Management App" (routes come in Part 8)
+- `src/index.css`: only `body { margin: 0 }`
+- `index.html`: title "Employee Management App"
+- `vite.config.js`: dev server on port 5173 with `strictPort` (that's the url in the backend CORS_ORIGIN)
+- `package.json`: name `101555019_comp3123_assignment2_frontend`. Dependencies added: react-router-dom ^7.18.7, axios ^1.21.1, @mui/material ^9.6.0, @mui/icons-material ^9.6.0, @emotion/react ^11.14.0, @emotion/styled ^11.14.1, @tanstack/react-query ^5.108.4
+- Empty folders with `.gitkeep`: `src/api`, `src/components`, `src/pages`, `src/context`, `src/utils`
+- `.env.example`: `VITE_API_URL=http://localhost:5000` (the url the browser uses, not the docker service name)
+- `.env` (not committed, ignored by root .gitignore): same value for local dev
+
+**Commands run + output**
+- `npm.cmd install` + `npm.cmd install react-router-dom axios @mui/material @emotion/react @emotion/styled @mui/icons-material @tanstack/react-query`: found 0 vulnerabilities
+- `npm.cmd run lint`: exit 0, no problems
+- `npm.cmd run build`: exit 0 (it printed a Rolldown "bundler timings" note about the CSS step being slow, just info, not an error). Deleted dist/ after.
+- `npm.cmd run dev`: `VITE v8.4.0 ready`, `Local: http://localhost:5173/`. GET / -> 200 with the right title, /src/App.jsx -> 200
+- `git check-ignore`: frontend/.env and frontend/node_modules ignored, frontend/.env.example NOT ignored (good). `git add --dry-run frontend` = 16 files, no .env, no node_modules.
+
+**How to test**
+1. `cd frontend` then `npm.cmd run dev`
+2. Open http://localhost:5173 -> "Employee Management App" heading (MUI font/style)
+
+**Things you need to do manually**
+- There's an empty `frontend/src/assets` folder that Windows/OneDrive wouldn't let me delete ("access denied", probably OneDrive syncing). Git ignores empty folders so it won't be committed. Delete it in File Explorer if you want.
