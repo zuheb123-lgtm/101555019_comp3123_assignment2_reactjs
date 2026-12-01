@@ -18,7 +18,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [x] Part 8 - AuthContext, ProtectedRoute, routes, Navbar, logout with replace
 - [x] Part 9 - Login + Signup pages
 - [x] Part 10 - Employee list page (table, states, delete dialog)
-- [ ] Part 11 - Search controls (backend search, debounced, Clear)
+- [x] Part 11 - Search controls (backend search, debounced, Clear)
 - [ ] Part 12 - Add employee page (validation, image picker + preview, FormData)
 - [ ] Part 13 - View details + Edit pages (403/404 handling)
 - [ ] Part 14 - UX pass (theme, responsive, a11y, snackbars)
@@ -41,7 +41,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 | Add employee + validation + picture upload | /10 | 2, 3, 12 | Not started |
 | Picture upload backend + frontend | /5 | 2, 3, 12, 13 | Backend done (Parts 2-3) |
 | View + Update with validation | /10 | 13 | Not started |
-| Search by dept/position | /10 | 4, 11 | Backend done (Part 4) |
+| Search by dept/position | /10 | 4, 11 | Done (Parts 4 + 11) |
 | Delete | /5 | 3, 10 | Done (Parts 3 + 10) |
 | UI/UX material design | /10 | 10-14 | Not started |
 | Code organization modules/services | /5 | all | In progress (A1 src/ layout kept) |
@@ -502,3 +502,37 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 
 **Things you need to do manually**
 - Nothing.
+---
+
+## Part 11 - Search on the list page
+
+**Files created / changed** (all in `frontend/src/`)
+- `utils/useDebounce.js` (new): `useDebounce(value, 400)`, only gives the new value after typing stops for 400 ms
+- `components/SearchBar.jsx` (new): MUI Paper `role="search"` with labelled **Department** and **Position** boxes (search icon, max 100 chars like the backend) + a **Clear** button (disabled when both are empty)
+- `pages/EmployeeListPage.jsx`:
+  - filters state -> debounced -> trimmed. If either has text it calls the **backend** `GET /api/v1/emp/employees/search` (`searchEmployees`), otherwise the normal list. No filtering in the browser.
+  - query key `['employees', 'search', {department, position}]`, so delete's `invalidateQueries(['employees'])` refreshes search results too
+  - `placeholderData: keepPreviousData` keeps the old rows while the next search loads, with a thin LinearProgress bar
+  - same `EmployeeTable` for results + "N results found"
+  - no matches -> "No employees match your search" box + "Clear search" button (different from "No employees yet")
+
+**Commands run + output**
+- `npm.cmd run lint` exit 0, `npm.cmd run build` OK
+- Browser test (headless Edge, scratchpad). A has Alice (Engineering/Software Developer), Andy (Engineering/QA Lead), Amy (Human Resources/HR Manager). B has Bob (Engineering/Developer). Output said 26 passed, 0 failed, but 1 of those was an always-true placeholder in my script, so **25 real checks passed**. Backend 0 x 5xx and 0 x 4xx on search.
+  - full list first, labels + search landmark, Clear disabled when empty
+  - typing "eng" one key at a time -> **only 1 request** (debounce), sent to the backend search api with `department=eng` only -> Alice + Andy, "2 results found", B's Bob not shown
+  - "eng" + "dev" -> request has both params -> Alice, "1 result found". Position only "manager" -> Amy.
+  - "zzz" -> "No employees match your search". "Clear search" -> full list + boxes emptied. Clear button -> full list + disabled again.
+  - "(.*" -> treated as text, no match, no error. Only spaces -> no request, full list.
+  - box stops at 100 chars, no 400 error
+  - deleting from search results -> results refresh
+  - user B searching "engineering" -> only Bob
+  - no JS errors in console
+
+**How to test**
+1. Login, have a few employees in different departments/positions
+2. Type in Department -> after a moment the table filters (DevTools Network shows `/employees/search?department=...`)
+3. Add Position too -> both apply. Type nonsense -> "No employees match your search". Clear -> full list.
+
+**Things you need to do manually**
+- Nothing. Screenshot for later: search by department, by position, and the no-results message.

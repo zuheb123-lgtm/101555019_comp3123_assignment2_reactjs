@@ -1,24 +1,40 @@
 import { useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Box, Button, CircularProgress, Container, Paper, Snackbar, Typography } from '@mui/material'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Alert, Box, Button, CircularProgress, Container, LinearProgress, Paper, Snackbar, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutlined'
+import SearchOffIcon from '@mui/icons-material/SearchOff'
 import EmployeeTable from '../components/EmployeeTable'
 import ConfirmDialog from '../components/ConfirmDialog'
-import { deleteEmployee, getEmployees } from '../api/employeeApi'
+import SearchBar from '../components/SearchBar'
+import { deleteEmployee, getEmployees, searchEmployees } from '../api/employeeApi'
 import { getErrorMessage } from '../utils/errorMessage'
 import { fullName } from '../utils/format'
+import useDebounce from '../utils/useDebounce'
 
 function EmployeeListPage() {
   const queryClient = useQueryClient()
   const [toDelete, setToDelete] = useState(null)
   const [snack, setSnack] = useState(null) // { severity, message }
+  const [filters, setFilters] = useState({ department: '', position: '' })
 
-  const { data: employees = [], isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['employees'],
-    queryFn: getEmployees,
+  // only search after they stop typing
+  const debounced = useDebounce(filters, 400)
+  const department = debounced.department.trim()
+  const position = debounced.position.trim()
+  const isSearching = department !== '' || position !== ''
+
+  // empty boxes -> normal list, otherwise the backend search api
+  const { data: employees = [], isLoading, isFetching, isError, error, refetch } = useQuery({
+    queryKey: isSearching ? ['employees', 'search', { department, position }] : ['employees'],
+    queryFn: () => (isSearching ? searchEmployees({ department, position }) : getEmployees()),
+    // keep showing the old rows while the new search loads (no flashing)
+    placeholderData: keepPreviousData,
   })
+
+  const handleFilterChange = (field, value) => setFilters((f) => ({ ...f, [field]: value }))
+  const clearSearch = () => setFilters({ department: '', position: '' })
 
   const deleteMutation = useMutation({
     mutationFn: (emp) => deleteEmployee(emp._id),
@@ -51,6 +67,21 @@ function EmployeeListPage() {
         {getErrorMessage(error)}
       </Alert>
     )
+  } else if (employees.length === 0 && isSearching) {
+    content = (
+      <Paper elevation={0} variant="outlined" sx={{ py: 6, px: 2, textAlign: 'center' }} role="status">
+        <SearchOffIcon sx={{ fontSize: 56, color: 'text.secondary' }} />
+        <Typography variant="h6" gutterBottom>
+          No employees match your search
+        </Typography>
+        <Typography color="text.secondary" sx={{ mb: 2 }}>
+          Try a different department or position.
+        </Typography>
+        <Button variant="outlined" onClick={clearSearch}>
+          Clear search
+        </Button>
+      </Paper>
+    )
   } else if (employees.length === 0) {
     content = (
       <Paper elevation={0} variant="outlined" sx={{ py: 6, px: 2, textAlign: 'center' }}>
@@ -67,7 +98,16 @@ function EmployeeListPage() {
       </Paper>
     )
   } else {
-    content = <EmployeeTable employees={employees} onDelete={setToDelete} />
+    content = (
+      <>
+        {isSearching && (
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }} role="status">
+            {employees.length} {employees.length === 1 ? 'result' : 'results'} found
+          </Typography>
+        )}
+        <EmployeeTable employees={employees} onDelete={setToDelete} />
+      </>
+    )
   }
 
   return (
@@ -80,6 +120,16 @@ function EmployeeListPage() {
           Add Employee
         </Button>
       </Box>
+
+      <SearchBar
+        department={filters.department}
+        position={filters.position}
+        onChange={handleFilterChange}
+        onClear={clearSearch}
+      />
+
+      {/* thin bar while a new search is loading */}
+      <Box sx={{ height: 4, mb: 1 }}>{isFetching && !isLoading && <LinearProgress />}</Box>
 
       {content}
 
