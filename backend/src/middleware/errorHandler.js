@@ -1,11 +1,12 @@
 const logger = require('../utils/logger');
 const AppError = require('../utils/AppError');
 const multer = require('multer');
+const { deleteUploadedFile } = require('../services/fileService');
 
 // Centralized error handler- evrgy wrror is here
 // and is returned as a consistent JSON response
 
-const errorHandler = (err, req, res, next) => {
+const errorHandler = async (err, req, res, next) => {
   let statusCode = 500;
   let message = 'Internal server error';
   let details;
@@ -73,6 +74,12 @@ const errorHandler = (err, req, res, next) => {
 
   const body = { success: false, status: statusCode, message };
   if (details) body.errors = details;
+
+  // request failed, so delete the pic that was just uploaded (before we reply)
+  if (req.file && !req.file.removed) {
+    req.file.removed = true;
+    await deleteUploadedFile(req.file.filename);
+  }
 
   res.status(statusCode).json(body);
 };

@@ -2,6 +2,7 @@ const express = require('express');
 const employeeController = require('../controllers/employeeController');
 const authenticate = require('../middleware/auth');
 const validate = require('../middleware/validate');
+const { uploadProfilePicture } = require('../middleware/upload');
 const {
   createEmployeeRules,
   getEmployeeRules,
@@ -15,9 +16,10 @@ const router = express.Router();
 router.use(authenticate);
 
 router.get('/employees', employeeController.getAllEmployees);
-router.post('/employees', createEmployeeRules, validate, employeeController.createEmployee);
+// multer goes first so the multipart text fields are in req.body before validating
+router.post('/employees', uploadProfilePicture, createEmployeeRules, validate, employeeController.createEmployee);
 router.get('/employees/:eid', getEmployeeRules, validate, employeeController.getEmployeeById);
-router.put('/employees/:eid', updateEmployeeRules, validate, employeeController.updateEmployee);
+router.put('/employees/:eid', uploadProfilePicture, updateEmployeeRules, validate, employeeController.updateEmployee);
 router.delete('/employees', deleteEmployeeRules, validate, employeeController.deleteEmployee);
 
 module.exports = router;

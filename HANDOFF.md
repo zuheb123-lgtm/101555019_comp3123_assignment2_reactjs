@@ -8,7 +8,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [x] Part 0 - Repo setup, copy A1 into backend/, HANDOFF.md, npm install, server starts
 - [x] Part 1 - DB name comp3123_assignment2, CORS (env, no wildcard), Helmet CORP for /uploads, backend .env.example
 - [x] Part 2 - Employee.profile_picture, Multer upload middleware, static /uploads, Multer errors -> error handler
-- [ ] Part 3 - POST/PUT multipart, temp-file cleanup on ownership fail, old file delete on PUT/DELETE, no path traversal
+- [x] Part 3 - POST/PUT multipart, temp-file cleanup on ownership fail, old file delete on PUT/DELETE, no path traversal
 - [ ] Part 4 - GET /api/v1/emp/employees/search (department, position), validated, regex escaped, scoped to user
 - [ ] Part 5 - Postman collection updates (search + upload tests) + run against backend
 
@@ -39,10 +39,10 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 | Login + Logout | /8 | 8, 9 | Not started |
 | List employees good design | /10 | 10 | Not started |
 | Add employee + validation + picture upload | /10 | 2, 3, 12 | Not started |
-| Picture upload backend + frontend | /5 | 2, 3, 12, 13 | In progress (Part 2 middleware done) |
+| Picture upload backend + frontend | /5 | 2, 3, 12, 13 | Backend done (Parts 2-3) |
 | View + Update with validation | /10 | 13 | Not started |
 | Search by dept/position | /10 | 4, 11 | Not started |
-| Delete | /5 | 3, 10 | Not started |
+| Delete | /5 | 3, 10 | Backend done (Part 3) |
 | UI/UX material design | /10 | 10-14 | Not started |
 | Code organization modules/services | /5 | all | In progress (A1 src/ layout kept) |
 
@@ -54,7 +54,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [ ] Helmet allows /uploads images (header done in Part 1, real image check after Part 2)
 - [ ] Rate limit works + 429 shown in UI
 - [ ] Logging excludes passwords/secrets/tokens
-- [ ] Upload: type check, size check, unique name, no path traversal, old file deleted
+- [x] Upload: type check, size check, unique name, no path traversal, old file deleted
 - [ ] Frontend error messages: 401, 409, 400, expired session, 403, 404, 429, network, bad file
 - [ ] Protected routes + logout + back button can't reach protected pages
 - [ ] Session survives refresh
@@ -190,3 +190,53 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 
 **Things you need to do manually**
 - Nothing. (The dev mongo container `comp3123-a2-mongo` has to be running when you start the backend.)
+---
+
+## Part 3 - multipart POST/PUT, picture cleanup, delete files
+
+**Files created / changed**
+- `backend/src/config/uploads.js` (new): `UPLOAD_DIR` + `MAX_FILE_SIZE` moved here (so upload.js and fileService.js don't require each other in a loop)
+- `backend/src/services/fileService.js` (new):
+  - `toPicturePath(filename)` -> `/uploads/<file>`
+  - `deleteUploadedFile(filename)`: only deletes names matching `^[a-f0-9]{32}\.(jpg|png|webp)$` (our random names) AND checks the resolved path's folder is exactly uploads/. ENOENT is ignored, other errors get logged, it never throws.
+  - `deletePictureByPath('/uploads/<file>')`: same, for the db value
+- `backend/src/middleware/upload.js`: uses config/uploads. After multer saves a file it adds a backup hook on `finish`/`close`: if the response was an error or the client dropped, delete the file.
+- `backend/src/middleware/errorHandler.js`: now async. If `req.file` exists, it **deletes the uploaded file before sending the error reply**. That covers validation 400, invalid id 400, 403, 404, 409, 500.
+- `backend/src/routes/employeeRoutes.js`: `uploadProfilePicture` runs before the validators on POST and PUT (so multipart text fields are in req.body when validating). JWT auth still runs first, so with no token nothing gets saved.
+- `backend/src/services/employeeService.js`:
+  - create: `profile_picture` = `/uploads/<random>` or null
+  - update: ownership check first (`getOwnedEmployee`, still `{_id, user}`). The new pic is saved to the db first, and only after that does the old file get deleted. If save fails, the old pic stays.
+  - delete: `deleteOne({_id, user})`, then delete the pic file
+- `backend/src/controllers/employeeController.js`: passes `req.file` to the service. PUT with only a new pic (no fields) is allowed. PUT with nothing still gives 400.
+- JSON requests (no multipart) still work like A1.
+
+**Problem hit + fix**
+- First version only cleaned up in the `finish` hook (after the response). All status codes were right, but the test saw the orphan file for a few ms before it got deleted (8 "no orphan" checks failed, though the file count was back to 0 at the end). Fixed by deleting in the error handler BEFORE replying. The hook stays as a backup for dropped connections.
+
+**Commands run + output**
+- Scratchpad test script (`part3_test.js`, not committed) against the running backend, 2 fresh users A and B. Tokens are kept in memory, never printed. **35 passed, 0 failed**:
+  - POST json no pic 201 (pic null) / multipart + pic 201 (`/uploads/<32hex>.png`, file on disk, URL serves image/png) / multipart no pic 201
+  - POST pic + invalid email 400, + missing fields 400, + bad salary 400, + duplicate email 409: no orphan file each time
+  - POST `profile_picture` sent as a text field -> 400 unknown field (can't fake the path)
+  - POST wrong type 400, too large 413, no JWT 401: no file left
+  - PUT new pic + field 200: old file deleted, new file exists
+  - PUT by B on A's employee with pic -> 403, no orphan, A's employee + pic unchanged
+  - PUT unknown id 404, invalid id 400, bad salary 400: no orphan, old pic kept
+  - PUT only pic 200 / multipart fields only 200 (pic kept) / JSON 200 / nothing 400
+  - GET list A 200 (profile_picture on every item), list B 200 with 0 of A's, GET single 200 with profile_picture
+  - DELETE by B 403 (A's file still there), DELETE by A 204 (file gone)
+  - uploads/ back to the same file count at the end
+- Server log: 0 responses with 5xx, stderr empty
+- Path traversal check (direct call to fileService): `/uploads/../package.json`, `/uploads/..\.env`, `../package.json`, `/etc/passwd`, `/uploads/abc.png`, `/uploads/<32hex>.png/../../package.json`, `../package.json`, `..\.env`, `package.json` -> all **skipped**. package.json and .env still exist.
+- uploads/ only has `.gitkeep` after testing.
+
+**How to test (Postman, until Part 5 adds the requests)**
+1. Login as a user, copy the token.
+2. POST `http://localhost:5000/api/v1/emp/employees`, Body -> form-data: first_name, last_name, email, position, salary, date_of_joining (YYYY-MM-DD), department + `profile_picture` (type File) -> 201 with `profile_picture: "/uploads/..."`
+3. Open `http://localhost:5000<profile_picture>` in the browser -> image shows
+4. PUT `/api/v1/emp/employees/<id>` form-data with a new picture -> the old file disappears from backend/uploads
+5. Send the same create with a bad email + a picture -> 400, and no new file in backend/uploads
+6. DELETE `/api/v1/emp/employees?eid=<id>` -> 204, the file is gone
+
+**Things you need to do manually**
+- Nothing. Note: the dev db has some test users from my runs (`testuser_a`, `p3_a_*`, `p3_b_*`, all fake, no employees left). Drop the db anytime if you want it clean.

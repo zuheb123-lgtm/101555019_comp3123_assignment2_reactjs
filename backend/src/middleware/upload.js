@@ -1,16 +1,9 @@
-const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const multer = require('multer');
 const AppError = require('../utils/AppError');
-
-// pics get saved in backend/uploads
-const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
-if (!fs.existsSync(UPLOAD_DIR)) {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-}
-
-const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
+const { UPLOAD_DIR, MAX_FILE_SIZE } = require('../config/uploads');
+const { deleteUploadedFile } = require('../services/fileService');
 
 // allowed types -> which extensions are ok for each one
 const ALLOWED_TYPES = {
@@ -60,11 +53,35 @@ const upload = multer({
   }
 });
 
-// one optional file called profile_picture
-const uploadProfilePicture = upload.single('profile_picture');
+const singlePicture = upload.single('profile_picture');
+
+// one optional file called profile_picture.
+// normal errors (400/403/404/409/500) delete the file in the error handler before replying.
+// this hook is just a backup: if the request still ends with an error or the
+// client drops the connection, the file gets deleted so no orphan pics
+const uploadProfilePicture = (req, res, next) => {
+  singlePicture(req, res, (err) => {
+    if (err) return next(err);
+
+    if (req.file) {
+      const file = req.file;
+      let checked = false;
+      const cleanup = () => {
+        if (checked) return;
+        checked = true;
+        if (!file.removed && (res.statusCode >= 400 || !res.writableFinished)) {
+          file.removed = true;
+          deleteUploadedFile(file.filename);
+        }
+      };
+      res.once('finish', cleanup);
+      res.once('close', cleanup);
+    }
+
+    next();
+  });
+};
 
 module.exports = {
-  UPLOAD_DIR,
-  MAX_FILE_SIZE,
   uploadProfilePicture
 };

@@ -19,7 +19,7 @@ exports.getAllEmployees = asyncHandler(async (req, res) => {
 exports.createEmployee = asyncHandler(async (req, res) => {
   // Only the validated employee fields are used
   const data = matchedData(req, { locations: ['body'] });
-  const employee = await employeeService.createEmployee(req.user.id, data);
+  const employee = await employeeService.createEmployee(req.user.id, data, req.file);
 
   logger.info('Employee created', { userId: req.user.id, employeeId: employee._id.toString() });
 
@@ -44,11 +44,12 @@ exports.getEmployeeById = asyncHandler(async (req, res) => {
 exports.updateEmployee = asyncHandler(async (req, res) => {
   const data = matchedData(req, { locations: ['body'] });
 
-  if (Object.keys(data).length === 0) {
-    throw new AppError(400, 'At least one employee field must be provided to update');
+  // just a new pic with no other fields is ok too
+  if (Object.keys(data).length === 0 && !req.file) {
+    throw new AppError(400, 'At least one employee field or a profile picture must be provided to update');
   }
 
-  const employee = await employeeService.updateEmployee(req.params.eid, req.user.id, data);
+  const employee = await employeeService.updateEmployee(req.params.eid, req.user.id, data, req.file);
 
   logger.info('Employee updated', { userId: req.user.id, employeeId: employee._id.toString() });
 

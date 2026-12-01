@@ -1,6 +1,7 @@
 const Employee = require('../models/Employee');
 const AppError = require('../utils/AppError');
 const logger = require('../utils/logger');
+const { toPicturePath, deletePictureByPath } = require('./fileService');
 
 // Every query below filters by BOTH the employee ID and the owner (user) ID,
 // so a user can never read, change or delete another user's employee.
@@ -24,21 +25,37 @@ async function listEmployees(userId) {
   return Employee.find({ user: userId }).sort({ created_at: -1 });
 }
 
-async function createEmployee(userId, data) {
+// file = req.file from multer (or undefined if no pic was sent)
+async function createEmployee(userId, data, file) {
   // Owner is set from the authenticated user, not from the request body
-  return Employee.create({ ...data, user: userId });
+  const profile_picture = file ? toPicturePath(file.filename) : null;
+  return Employee.create({ ...data, profile_picture, user: userId });
 }
 
-async function updateEmployee(eid, userId, data) {
+async function updateEmployee(eid, userId, data, file) {
+  // 403/404 here -> the upload middleware deletes the new file
   const employee = await getOwnedEmployee(eid, userId);
+  const oldPicture = employee.profile_picture;
+
   Object.assign(employee, data);
+  if (file) {
+    employee.profile_picture = toPicturePath(file.filename);
+  }
   await employee.save();
+
+  // only remove the old pic after the new one is saved ok
+  if (file && oldPicture) {
+    await deletePictureByPath(oldPicture);
+  }
   return employee;
 }
 
 async function deleteEmployee(eid, userId) {
   const employee = await getOwnedEmployee(eid, userId);
   await Employee.deleteOne({ _id: employee._id, user: userId });
+
+  // employee is gone so delete their pic too
+  await deletePictureByPath(employee.profile_picture);
 }
 
 module.exports = {
