@@ -1,0 +1,13 @@
+$kind: http-request
+method: GET
+url: 'http://localhost:5000/api/v1/emp/employees/search?department=NoSuchDepartment'
+queryParams:
+  - key: department
+    value: 'NoSuchDepartment'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      pm.test('empty list', () => { pm.expect(pm.response.json().employees).to.eql([]); pm.expect(pm.response.json().count).to.eql(0); });
+    language: text/javascript
+order: 4000

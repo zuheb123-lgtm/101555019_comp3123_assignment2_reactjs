@@ -1,0 +1,37 @@
+$kind: http-request
+method: POST
+url: 'http://localhost:5000/api/v1/emp/employees'
+body:
+  type: formdata
+  content:
+    - key: first_name
+      type: text
+      value: 'Dana'
+    - key: last_name
+      type: text
+      value: 'Lee'
+    - key: email
+      type: text
+      value: 'too.large@company.com'
+    - key: position
+      type: text
+      value: 'Designer'
+    - key: salary
+      type: text
+      value: '58000'
+    - key: date_of_joining
+      type: text
+      value: '2024-08-20'
+    - key: department
+      type: text
+      value: 'Design'
+    - key: profile_picture
+      type: file
+      src: 'test-files/too-large.jpg'
+      contentType: image/jpeg
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 413', () => pm.response.to.have.status(413));
+    language: text/javascript
+order: 6000

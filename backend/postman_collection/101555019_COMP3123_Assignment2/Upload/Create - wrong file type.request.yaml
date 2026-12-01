@@ -1,0 +1,38 @@
+$kind: http-request
+method: POST
+url: 'http://localhost:5000/api/v1/emp/employees'
+body:
+  type: formdata
+  content:
+    - key: first_name
+      type: text
+      value: 'Dana'
+    - key: last_name
+      type: text
+      value: 'Lee'
+    - key: email
+      type: text
+      value: 'wrong.type@company.com'
+    - key: position
+      type: text
+      value: 'Designer'
+    - key: salary
+      type: text
+      value: '58000'
+    - key: date_of_joining
+      type: text
+      value: '2024-08-20'
+    - key: department
+      type: text
+      value: 'Design'
+    - key: profile_picture
+      type: file
+      src: 'test-files/not-an-image.txt'
+      contentType: text/plain
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 400', () => pm.response.to.have.status(400));
+      pm.test('error is on profile_picture', () => pm.expect(pm.response.json().errors[0].field).to.eql('profile_picture'));
+    language: text/javascript
+order: 5000

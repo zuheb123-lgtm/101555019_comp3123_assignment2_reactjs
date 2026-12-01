@@ -1,0 +1,41 @@
+$kind: http-request
+method: POST
+url: 'http://localhost:5000/api/v1/emp/employees'
+body:
+  type: formdata
+  content:
+    - key: first_name
+      type: text
+      value: 'Dana'
+    - key: last_name
+      type: text
+      value: 'Lee'
+    - key: email
+      type: text
+      value: 'dana.lee@company.com'
+    - key: position
+      type: text
+      value: 'Designer'
+    - key: salary
+      type: text
+      value: '58000'
+    - key: date_of_joining
+      type: text
+      value: '2024-08-20'
+    - key: department
+      type: text
+      value: 'Design'
+    - key: profile_picture
+      type: file
+      src: 'test-files/profile.png'
+      contentType: image/png
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 201', () => pm.response.to.have.status(201));
+      const emp = pm.response.json().employee;
+      pm.test('profile_picture is an /uploads path', () => pm.expect(emp.profile_picture).to.match(/^\/uploads\/[a-f0-9]{32}\.png$/));
+      pm.collectionVariables.set('empIdPic', emp._id);
+      pm.collectionVariables.set('picPathOld', emp.profile_picture);
+    language: text/javascript
+order: 1000

@@ -1,0 +1,7 @@
+$kind: http-request
+url: 'http://localhost:5000/api/v1/emp/employees/{{empIdA}}'
+method: PUT
+body:
+  type: json
+  content: '{"salary": 1}'
+order: 4000

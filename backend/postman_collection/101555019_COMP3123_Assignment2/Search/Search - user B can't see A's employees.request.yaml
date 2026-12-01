@@ -1,0 +1,20 @@
+$kind: http-request
+method: GET
+url: 'http://localhost:5000/api/v1/emp/employees/search?department=engineering'
+queryParams:
+  - key: department
+    value: 'engineering'
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{tokenB}}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      const ids = pm.response.json().employees.map(e => e._id);
+      pm.test('A\'s employee is not in B\'s results', () => pm.expect(ids).to.not.include(pm.collectionVariables.get('empIdA')));
+      pm.test('B has no Engineering employees', () => pm.expect(ids.length).to.eql(0));
+    language: text/javascript
+order: 8000

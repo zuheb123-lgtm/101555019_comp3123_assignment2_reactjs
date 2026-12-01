@@ -1,0 +1,4 @@
+$kind: http-request
+url: 'http://localhost:5000/api/v1/emp/employees/{{empIdA}}'
+method: GET
+order: 3000

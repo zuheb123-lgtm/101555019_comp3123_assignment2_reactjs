@@ -1,0 +1,17 @@
+$kind: http-request
+method: GET
+url: 'http://localhost:5000/api/v1/emp/employees/search?department=eng&position=senior'
+queryParams:
+  - key: department
+    value: 'eng'
+  - key: position
+    value: 'senior'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      const emps = pm.response.json().employees;
+      pm.test('has results', () => pm.expect(emps.length).to.be.above(0));
+      pm.test('every result matches both', () => emps.forEach(e => { pm.expect(e.department).to.match(/eng/i); pm.expect(e.position).to.match(/senior/i); }));
+    language: text/javascript
+order: 3000

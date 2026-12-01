@@ -1,0 +1,6 @@
+$kind: http-request
+url: 'http://localhost:5000/api/v1/emp/employees?eid={{empIdA}}'
+method: DELETE
+queryParams:
+  eid: '{{empIdA}}'
+order: 5000

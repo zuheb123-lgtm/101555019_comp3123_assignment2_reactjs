@@ -1,0 +1,23 @@
+$kind: http-request
+method: PUT
+url: 'http://localhost:5000/api/v1/emp/employees/{{empIdPic}}'
+body:
+  type: formdata
+  content:
+    - key: position
+      type: text
+      value: 'Senior Designer'
+    - key: profile_picture
+      type: file
+      src: 'test-files/profile-new.png'
+      contentType: image/png
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      const emp = pm.response.json().employee;
+      pm.test('picture changed', () => pm.expect(emp.profile_picture).to.not.eql(pm.collectionVariables.get('picPathOld')));
+      pm.test('field updated', () => pm.expect(emp.position).to.eql('Senior Designer'));
+      pm.collectionVariables.set('picPathNew', emp.profile_picture);
+    language: text/javascript
+order: 3000

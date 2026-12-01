@@ -1,0 +1,24 @@
+$kind: http-request
+method: PUT
+url: 'http://localhost:5000/api/v1/emp/employees/{{empIdPic}}'
+body:
+  type: formdata
+  content:
+    - key: position
+      type: text
+      value: 'Hacked'
+    - key: profile_picture
+      type: file
+      src: 'test-files/profile.png'
+      contentType: image/png
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{tokenB}}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 403', () => pm.response.to.have.status(403));
+    language: text/javascript
+order: 7000

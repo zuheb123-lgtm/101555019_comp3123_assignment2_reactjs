@@ -10,7 +10,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [x] Part 2 - Employee.profile_picture, Multer upload middleware, static /uploads, Multer errors -> error handler
 - [x] Part 3 - POST/PUT multipart, temp-file cleanup on ownership fail, old file delete on PUT/DELETE, no path traversal
 - [x] Part 4 - GET /api/v1/emp/employees/search (department, position), validated, regex escaped, scoped to user
-- [ ] Part 5 - Postman collection updates (search + upload tests) + run against backend
+- [x] Part 5 - Postman collection updates (search + upload tests) + run against backend
 
 ### Frontend
 - [ ] Part 6 - Vite React app + deps + folders + .env.example
@@ -62,7 +62,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [ ] Two-user test: A and B can't see/search/open/edit/delete each other's employees (even via URL)
 - [ ] docker compose up --build starts 4 services
 - [ ] Uploads persisted with volume
-- [ ] Postman collection updated
+- [x] Postman collection updated
 - [ ] README sections complete
 - [ ] .env.example in root, backend, frontend
 - [ ] No .env / secrets / node_modules / uploads committed
@@ -279,3 +279,45 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 
 **Things you need to do manually**
 - Nothing.
+---
+
+## Part 5 - Postman collection
+
+**Files created / changed** (all in `backend/postman_collection/`)
+- Folder renamed `101555019_COMP3123_Assignment1` -> `101555019_COMP3123_Assignment2` (git mv). Root `.resources/definition.yaml` now has `name` + empty collection variables: tokenA, tokenB, empIdA, empIdADelete, empIdB, empIdPic, picPathOld, picPathNew. They get filled in at runtime, no secrets in the file.
+- **A1 requests kept**, with only these changes so they work on the new backend/db:
+  - `localhost:3000` -> `localhost:5000` in all 35 A1 files (urls + folder auth rules)
+  - The hardcoded A1 ids (`6ad3...`) didn't exist in the new db, so they're variables now:
+    - "Create employee (A) - valid" saves `empIdA`, "Create employee (A) - to delete" saves `empIdADelete`, "Create employee (B) - valid" saves `empIdB` (small afterResponse script)
+    - Get by id / Update (A), B tries GET/UPDATE/DELETE A's -> `{{empIdA}}`. Delete (A) + Get deleted -> `{{empIdADelete}}`
+  - "A tries GET B's employee" moved from the User A folder to the **User B folder** (order 6000) with request-level auth `{{tokenA}}`. B's employee has to exist before A can try to open it, and the User B folder runs after User A.
+- **New folder `Search`** (order 5000, folder auth tokenA), each with status tests:
+  - by department (`department=engineering`), by position (`position=developer`), both (`department=eng&position=senior`), no match (-> `[]`), invalid: no params / too long (101 chars) / unknown param (all 400), user B can't see A's (tokenB, `department=engineering` -> 200 with 0 results, A's id not included)
+- **New folder `Upload`** (order 6000, folder auth tokenA):
+  - Create employee with picture (form-data) -> 201 + `/uploads/<32hex>.png`
+  - Get uploaded picture (no auth) -> 200 `image/png` + `Cross-Origin-Resource-Policy: cross-origin`
+  - Update employee with new picture -> 200, picture path changed
+  - Old picture deleted after update -> 404
+  - Create - wrong file type (.txt) -> 400 on `profile_picture`
+  - Create - file too large (2.5 MB) -> 413
+  - Upload to other user's employee (tokenB) -> 403
+  - Delete employee with picture -> 204, then the picture url -> 404
+- `backend/postman_collection/test-files/` (new): `profile.png`, `profile-new.png` (64x64 real PNGs), `not-an-image.txt`, `too-large.jpg` (2.5 MB of zeros, only used for the 413 test, compresses to almost nothing in git/zip)
+
+**Commands run + output**
+- `postman collection lint 101555019_COMP3123_Assignment2` -> `No issues found. Scanned: 50 | Errors: 0 | Warnings: 0`
+- Run 1: the Search folder + all A1 requests worked, but Upload failed with `ENOENT ...backend\test-files\profile.png`. The Postman CLI resolves form-data file `src` from the **current folder**, not from the request file. Fixed by using `src: 'test-files/<file>'` and running from `backend/postman_collection`.
+- Reset the dev db (`docker exec comp3123-a2-mongo mongosh comp3123_assignment2 --eval "db.dropDatabase()"`, only fake test data was in it), restarted the backend (resets rate limit counters)
+- Run 2: `postman collection run 101555019_COMP3123_Assignment2` -> **50 requests, 0 failed. 32 assertions, 0 failed.** Exit 0. uploads/ only has .gitkeep after the run.
+  - A1 statuses: signup 201/201/409/409/400/400/400, login 200/200/401/400, create 201, list 200, get 200, update 200, delete 204, get deleted 404, invalid id 400, create invalid x4 400, B create 201, B list 200, B GET/UPDATE/DELETE A's 403, A GET B's 403, missing JWT 401 x2, invalid JWT 401
+  - **"Expired JWT" (A1 request) gives 200**, because it just sends the current tokenA. Same as in A1, it only shows 401 if you put an expired token in it (see below).
+
+**How to test**
+1. Backend running (`cd backend`, `npm.cmd start`) with the dev mongo container up.
+2. **Fresh db** (the A1 requests create fixed users usera/userb and fixed emails, so a 2nd run gets 409s): `docker exec comp3123-a2-mongo mongosh comp3123_assignment2 --quiet --eval "db.dropDatabase()"`
+3. `cd backend\postman_collection` then `postman collection run 101555019_COMP3123_Assignment2`
+4. Running more than once in 15 min can hit the signup/login rate limit (10 each), so restart the backend between runs.
+
+**Things you need to do manually**
+- In the Postman app, if the upload requests can't find the file, re-pick it in Body -> form-data -> profile_picture from `backend/postman_collection/test-files/`.
+- Expired JWT screenshot: set `JWT_EXPIRES_IN=1m` in backend/.env, restart, log in, wait over 1 minute, then send "Expired JWT" -> 401 "Token has expired". Put `JWT_EXPIRES_IN=1h` back after.

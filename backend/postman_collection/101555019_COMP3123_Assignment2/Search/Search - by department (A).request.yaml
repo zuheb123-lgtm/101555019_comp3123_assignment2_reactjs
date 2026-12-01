@@ -1,0 +1,15 @@
+$kind: http-request
+method: GET
+url: 'http://localhost:5000/api/v1/emp/employees/search?department=engineering'
+queryParams:
+  - key: department
+    value: 'engineering'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      const emps = pm.response.json().employees;
+      pm.test('finds A\'s Engineering employee', () => pm.expect(emps.map(e => e._id)).to.include(pm.collectionVariables.get('empIdA')));
+      pm.test('every result matches department', () => emps.forEach(e => pm.expect(e.department).to.match(/engineering/i)));
+    language: text/javascript
+order: 1000

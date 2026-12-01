@@ -1,0 +1,27 @@
+$kind: http-request
+url: http://localhost:5000/api/v1/emp/employees
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"first_name\": \"Bob\",\r
+
+    \  \"last_name\": \"Jones\",\r
+
+    \  \"email\": \"bob.jones@company.com\",\r
+
+    \  \"position\": \"Accountant\",\r
+
+    \  \"salary\": 62000,\r
+
+    \  \"date_of_joining\": \"2023-09-01\",\r
+
+    \  \"department\": \"Finance\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: pm.collectionVariables.set("empIdB", pm.response.json().employee._id);
+    language: text/javascript
+order: 1000

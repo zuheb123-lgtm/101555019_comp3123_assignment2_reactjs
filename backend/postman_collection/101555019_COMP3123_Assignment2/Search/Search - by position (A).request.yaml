@@ -1,0 +1,15 @@
+$kind: http-request
+method: GET
+url: 'http://localhost:5000/api/v1/emp/employees/search?position=developer'
+queryParams:
+  - key: position
+    value: 'developer'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      const emps = pm.response.json().employees;
+      pm.test('has results', () => pm.expect(emps.length).to.be.above(0));
+      pm.test('every result matches position', () => emps.forEach(e => pm.expect(e.position).to.match(/developer/i)));
+    language: text/javascript
+order: 2000

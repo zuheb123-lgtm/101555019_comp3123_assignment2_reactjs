@@ -1,0 +1,19 @@
+$kind: collection
+name: 101555019_COMP3123_Assignment2
+variables:
+  - key: tokenA
+    value: ''
+  - key: tokenB
+    value: ''
+  - key: empIdA
+    value: ''
+  - key: empIdADelete
+    value: ''
+  - key: empIdB
+    value: ''
+  - key: empIdPic
+    value: ''
+  - key: picPathOld
+    value: ''
+  - key: picPathNew
+    value: ''
