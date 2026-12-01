@@ -20,7 +20,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [x] Part 10 - Employee list page (table, states, delete dialog)
 - [x] Part 11 - Search controls (backend search, debounced, Clear)
 - [x] Part 12 - Add employee page (validation, image picker + preview, FormData)
-- [ ] Part 13 - View details + Edit pages (403/404 handling)
+- [x] Part 13 - View details + Edit pages (403/404 handling)
 - [ ] Part 14 - UX pass (theme, responsive, a11y, snackbars)
 
 ### Docker + Docs
@@ -39,8 +39,8 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 | Login + Logout | /8 | 8, 9 | Done (Parts 8-9) |
 | List employees good design | /10 | 10 | Done (Part 10) |
 | Add employee + validation + picture upload | /10 | 2, 3, 12 | Done (Parts 2, 3, 12) |
-| Picture upload backend + frontend | /5 | 2, 3, 12, 13 | Backend + add page done, edit in Part 13 |
-| View + Update with validation | /10 | 13 | Not started |
+| Picture upload backend + frontend | /5 | 2, 3, 12, 13 | Done (Parts 2, 3, 12, 13) |
+| View + Update with validation | /10 | 13 | Done (Part 13) |
 | Search by dept/position | /10 | 4, 11 | Done (Parts 4 + 11) |
 | Delete | /5 | 3, 10 | Done (Parts 3 + 10) |
 | UI/UX material design | /10 | 10-14 | Not started |
@@ -59,7 +59,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [x] Protected routes + logout + back button can't reach protected pages
 - [x] Session survives refresh
 - [ ] Token never console.logged
-- [ ] Two-user test: A and B can't see/search/open/edit/delete each other's employees (even via URL)
+- [x] Two-user test: A and B can't see/search/open/edit/delete each other's employees (even via URL)
 - [ ] docker compose up --build starts 4 services
 - [ ] Uploads persisted with volume
 - [x] Postman collection updated
@@ -580,3 +580,40 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 
 **Things you need to do manually**
 - Nothing. Screenshots for later: add form with errors, picture preview, success snackbar.
+---
+
+## Part 13 - View details + Edit pages
+
+**Files created / changed** (all in `frontend/src/`)
+- `api/useEmployeeQuery.js` (new): `useQuery(['employees','one',id])` for one employee. It starts with 'employees', so add/edit/delete refreshing `['employees']` refreshes it too.
+- `components/PageError.jsx` (new): friendly error box (role=alert):
+  - **403** -> lock icon, "Access denied", "This employee belongs to another user..." (no retry button)
+  - **404**, or **400** (garbage id in the url) -> "Employee not found"
+  - anything else (network/5xx) -> "Something went wrong" + friendly msg + **Try again**
+  - always a "Back to employees" button
+- `pages/EmployeeDetailsPage.jsx`: loading spinner -> Paper with a big picture (initials if none), name (h1), position + department chips, then **all fields**: first name, last name, email, position, department, salary (currency), date of joining, added on, last updated, picture (Uploaded / No picture). Buttons: Back to list, Edit.
+- `pages/EditEmployeePage.jsx`: loads the employee -> the same `EmployeeForm` from Part 12, pre-filled (salary as text, date cut to YYYY-MM-DD), current picture shown with a **"Replace picture"** button + new preview. Same validation. Save = `PUT` FormData -> refresh the cache -> list with "<name> was updated." Cancel -> details page. 403/404 -> PageError (no form shown).
+- First build failed: `@mui/icons-material/ErrorOutline` doesn't exist in MUI 9 -> `ErrorOutlined`. Fixed.
+
+**Commands run + output**
+- `npm.cmd run lint` exit 0, `npm.cmd run build` OK
+- Browser test (headless Edge, scratchpad). A has Alice (with pic) + Carl (no pic), B has "Bob Secret". **36 passed, 0 failed** (first run), backend 0 x 5xx, uploads/ clean after:
+  - details: loading state, name h1, all fields incl. `$75,000.00` + `Mar 15, 2024`, big picture really loads. Carl -> "CJ" + "No picture". Back to list works.
+  - edit: pre-filled with every value, current picture + "Replace picture"
+  - edit validation: empty name, salary -1, future date -> errors and **no PUT sent**
+  - edit to an email another employee has -> 409 under email. Bad picture -> rejected.
+  - replace picture + change position/salary -> preview -> PUT multipart -> "Alice Smith was updated." -> row shows the new values, backend has the new picture, **old file is gone (404)**, list thumbnail shows the new picture
+  - edit without a new picture keeps the picture. Cancel -> details page.
+  - **A types B's employee id in the URL** -> "Access denied", none of B's data on the page. `/employees/<B's id>/edit` -> Access denied and **no form**.
+  - unknown id / garbage id / garbage id on edit / deleted employee -> "Employee not found"
+  - server down -> "Something went wrong" + Try again, which works
+  - B opening A's edit page -> Access denied. B opening own employee -> works.
+  - no JS errors in console
+
+**How to test**
+1. Login -> eye icon on a row -> details. Edit -> change things + Replace picture -> Save -> snackbar.
+2. Two users: copy an employee id from user A's details URL, log in as B, paste `/employees/<id>` -> "Access denied"
+3. `/employees/abc` -> "Employee not found"
+
+**Things you need to do manually**
+- Nothing. Screenshots for later: details page, edit page with preview, Access denied (two-user), not found.
