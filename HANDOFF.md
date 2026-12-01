@@ -14,7 +14,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 
 ### Frontend
 - [x] Part 6 - Vite React app + deps + folders + .env.example
-- [ ] Part 7 - axiosClient, authApi, employeeApi, errorMessage util
+- [x] Part 7 - axiosClient, authApi, employeeApi, errorMessage util
 - [ ] Part 8 - AuthContext, ProtectedRoute, routes, Navbar, logout with replace
 - [ ] Part 9 - Login + Signup pages
 - [ ] Part 10 - Employee list page (table, states, delete dialog)
@@ -350,3 +350,37 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 
 **Things you need to do manually**
 - There's an empty `frontend/src/assets` folder that Windows/OneDrive wouldn't let me delete ("access denied", probably OneDrive syncing). Git ignores empty folders so it won't be committed. Delete it in File Explorer if you want.
+---
+
+## Part 7 - axios client, api files, error messages
+
+**Files created** (all in `frontend/src/`)
+- `utils/session.js`: localStorage helpers `getToken`, `getUser` (bad JSON -> null), `saveSession(token, user)`, `clearSession()`. Keys `ema_token` / `ema_user`. AuthContext (Part 8) will use the same helpers.
+- `api/axiosClient.js`: one shared axios instance, `baseURL` = `import.meta.env.VITE_API_URL` (also exported as `API_URL`), 15s timeout.
+  - request interceptor: adds `Authorization: Bearer <token>` if there is one
+  - response interceptor: on **401** -> `clearSession()` + `window.location.replace('/login?expired=1')` (replace = back button can't go back). It skips requests marked `skipAuthRedirect` (the login call) and skips the redirect if you're already on /login (no loop).
+- `api/authApi.js`: `signup({username, email, password})`. `login({identifier, password})`: if identifier has `@` it sends `email`, otherwise `username` (trimmed). Returns `{token, user}`.
+- `api/employeeApi.js`: `getEmployees`, `getEmployee(id)`, `searchEmployees({department, position})` (only sends the filled ones, trimmed), `toFormData(fields, pictureFile)`, `createEmployee(formData)`, `updateEmployee(id, formData)`, `deleteEmployee(id)` (-> `?eid=`), `getPictureUrl('/uploads/x.png')` -> full url or null
+- `utils/errorMessage.js`:
+  - `getErrorMessage(error)`: no response -> "Can't reach the server..." (timeout has its own msg), 400 -> "Please fix the following: <backend validation msgs>", 401 -> expired msg / backend msg, 403 -> "You don't have permission...", 404 -> "Not found...", 409 -> backend msg (e.g. "Username already exists"), 413 -> "...Max size is 2 MB.", 429 -> backend rate limit msg, 5xx -> generic server msg. It only uses the backend `message` if it's a normal short string, and never shows stacks or objects.
+  - `getFieldErrors(error)`: 400 `errors[]` -> `{ field: message }` for showing errors under each input
+- Removed `src/api/.gitkeep` and `src/utils/.gitkeep` (folders have real files now)
+
+**Commands run + output**
+- `npm.cmd run lint` -> exit 0. `npm.cmd run build` -> built OK (deleted dist after). `console.` used anywhere in src: **0** (token never logged).
+- Scratchpad test (`part7_test.mjs`, not committed): loads the REAL src files through Vite's module loader (so `import.meta.env` works), with fake localStorage/window.location, against the running backend. **42 passed, 0 failed**, backend 0 x 5xx, uploads/ clean after:
+  - API_URL = http://localhost:5000 from .env
+  - all error message cases (network, timeout, 400 list + field map, 401 expired/login, 403, 404, 409, 413, 429, 500 without stack, weird/HTML bodies)
+  - signup 201, duplicate -> "Username already exists"
+  - wrong password -> "Invalid username/email or password", and it did NOT redirect or clear the session
+  - login with username (with spaces) and with email -> token. Session saved/read back.
+  - getEmployees, create with FormData + picture (`/uploads/<32hex>.png`, picture url loads), search (blank filter not sent, no match -> []), update with FormData, getEmployee
+  - bad email -> 400 field map `{email: ...}`, .txt picture -> 400 on profile_picture, 3 MB -> 413 "2 MB" msg
+  - delete then get -> 404 msg. Wrong port -> "Can't reach the server"
+  - bad token on a protected call -> session cleared + `replace('/login?expired=1')`. Already on /login -> no second redirect.
+
+**How to test**
+- Nothing is visible in the browser yet (pages use these in Parts 8-13). Lint/build: `cd frontend`, `npm.cmd run lint`, `npm.cmd run build`.
+
+**Things you need to do manually**
+- Nothing.
