@@ -17,7 +17,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [x] Part 7 - axiosClient, authApi, employeeApi, errorMessage util
 - [x] Part 8 - AuthContext, ProtectedRoute, routes, Navbar, logout with replace
 - [x] Part 9 - Login + Signup pages
-- [ ] Part 10 - Employee list page (table, states, delete dialog)
+- [x] Part 10 - Employee list page (table, states, delete dialog)
 - [ ] Part 11 - Search controls (backend search, debounced, Clear)
 - [ ] Part 12 - Add employee page (validation, image picker + preview, FormData)
 - [ ] Part 13 - View details + Edit pages (403/404 handling)
@@ -37,12 +37,12 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 | GitHub commits + README + screenshots | /10 | all, 16, 17 | Not started |
 | Signup | /7 | 9 | Done (Part 9) |
 | Login + Logout | /8 | 8, 9 | Done (Parts 8-9) |
-| List employees good design | /10 | 10 | Not started |
+| List employees good design | /10 | 10 | Done (Part 10) |
 | Add employee + validation + picture upload | /10 | 2, 3, 12 | Not started |
 | Picture upload backend + frontend | /5 | 2, 3, 12, 13 | Backend done (Parts 2-3) |
 | View + Update with validation | /10 | 13 | Not started |
 | Search by dept/position | /10 | 4, 11 | Backend done (Part 4) |
-| Delete | /5 | 3, 10 | Backend done (Part 3) |
+| Delete | /5 | 3, 10 | Done (Parts 3 + 10) |
 | UI/UX material design | /10 | 10-14 | Not started |
 | Code organization modules/services | /5 | all | In progress (A1 src/ layout kept) |
 
@@ -463,3 +463,42 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 
 **Things you need to do manually**
 - Nothing. Screenshots for later: signup errors, 409, login 401, 429, session expired message.
+---
+
+## Part 10 - Employee list page
+
+**Files created / changed** (all in `frontend/src/`)
+- `utils/format.js` (new): `formatSalary` (`Intl.NumberFormat en-CA CAD` -> `$75,000.00`), `formatDate` (uses UTC so `2024-03-15` shows as "Mar 15, 2024", not the day before), `fullName`
+- `components/EmployeeAvatar.jsx` (new): MUI Avatar with the picture (`getPictureUrl`) + alt "Photo of <name>". No picture (or it fails to load) -> initials placeholder. Will be reused on the details page.
+- `components/ConfirmDialog.jsx` (new): reusable MUI Dialog (title, message, Cancel/Delete). Delete shows a spinner + "Deleting..." while it runs, and the dialog can't be closed mid-delete. aria-labelledby/describedby set.
+- `components/EmployeeTable.jsx` (new): MUI Table columns **Picture, Name (+email under it), Position, Department, Salary, Date Joined, Actions**. Actions = View / Update (links) / Delete icon buttons with tooltips + aria-labels like "Delete Alice Smith". Part 11 search will reuse it.
+- `pages/EmployeeListPage.jsx`: `useQuery(['employees'])`.
+  - **Loading**: spinner + "Loading employees..."
+  - **Error**: Alert with the friendly message + "Try again" button
+  - **Empty**: "No employees yet" box with an Add Employee button
+  - Page header with an "Add Employee" button (-> /employees/add)
+  - **Delete**: confirm dialog -> `useMutation(deleteEmployee)` -> success Snackbar "<name> was deleted." / error Snackbar (friendly msg) -> the list refreshes (`invalidateQueries`) either way
+
+**Commands run + output**
+- First build failed: `@mui/icons-material/PeopleOutline` doesn't exist in MUI 9 (it's `PeopleOutlined`). Fixed. Then lint exit 0, build OK.
+- Browser test (headless Edge, scratchpad): first run crashed in MY test script (a "slow down" route handler fired after I removed it, so Playwright said "Route is already handled"). Not an app bug. Fixed the test, reset the dev db + removed the 1 test image it left in uploads/, reran: **26 passed, 0 failed**, backend 0 x 5xx, uploads/ clean after:
+  - empty state "No employees yet" + Add button
+  - loading state shows (request slowed down)
+  - user A sees only A's 2 rows (not B's), headers correct
+  - salary `$75,000.00` / `$62,000.50`, dates `Mar 15, 2024` / `Jan 1, 2023` (no off-by-one)
+  - Alice's thumbnail really loads from `http://localhost:5000/uploads/...` (naturalWidth > 0) with alt text. Carl with no picture shows "CJ".
+  - View/Update links go to `/employees/:id` and `/employees/:id/edit`
+  - Delete: dialog shows the name, Cancel keeps the row, Delete -> "Carl Jones was deleted." + row gone + gone in the backend too
+  - delete error (404) -> error snackbar "Not found..."
+  - server down -> "Can't reach the server..." + Try again works
+  - logout -> login as B -> only B's employee (no cached A data)
+  - bad token -> 401 -> /login?expired=1 with the expired message + session cleared
+  - no JS errors in console
+
+**How to test**
+1. Login -> /employees. New user: "No employees yet".
+2. Add employees (Postman for now, the Add page is Part 12) -> refresh -> table with pictures/initials, formatted salary + date.
+3. Click the trash icon -> dialog -> Delete -> green snackbar, row gone.
+
+**Things you need to do manually**
+- Nothing.
