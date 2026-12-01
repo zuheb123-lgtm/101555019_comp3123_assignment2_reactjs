@@ -25,7 +25,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 
 ### Docker + Docs
 - [x] Part 15 - Dockerfiles, nginx.conf, docker-compose.yml (4 services), compose up --build
-- [ ] Part 16 - README.md (prof's sections)
+- [x] Part 16 - README.md (prof's sections)
 - [ ] Part 17 - Final check, screenshot list, ZIPs
 
 ## Rubric tracker (/100)
@@ -34,7 +34,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 |---|---|---|---|
 | Deploy backend Docker | /5 | 15 | Done (Part 15) |
 | Deploy frontend Docker | /5 | 15 | Done (Part 15) |
-| GitHub commits + README + screenshots | /10 | all, 16, 17 | Not started |
+| GitHub commits + README + screenshots | /10 | all, 16, 17 | Commits + README done, screenshots in Part 17 |
 | Signup | /7 | 9 | Done (Part 9) |
 | Login + Logout | /8 | 8, 9 | Done (Parts 8-9) |
 | List employees good design | /10 | 10 | Done (Part 10) |
@@ -63,8 +63,8 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [x] docker compose up --build starts 4 services
 - [x] Uploads persisted with volume
 - [x] Postman collection updated
-- [ ] README sections complete
-- [ ] .env.example in root, backend, frontend
+- [x] README sections complete
+- [x] .env.example in root, backend, frontend
 - [ ] No .env / secrets / node_modules / uploads committed
 - [ ] Regular commits
 
@@ -691,3 +691,29 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - Your mongo-express login is in the root `.env` (`MONGO_EXPRESS_USERNAME` / `MONGO_EXPRESS_PASSWORD`). Open the file to see it. I didn't print it.
 - **Heads up:** `node:20` reached end-of-life in April 2026 (no more security updates). I used `node:20-alpine` because the instructions asked for it. If the prof doesn't require 20, swapping both Dockerfiles to `node:22-alpine` is a one-line change each.
 - The docker db has the test users `dock_a_*` / `dock_b_*` (fake) + Alice. `docker compose down -v` clears it if you want a clean db for screenshots.
+---
+
+## Part 16 - README.md
+
+**Files created**
+- `README.md` (repo root), exactly the prof's sections:
+  1. **Project**: purpose, tech table, ASCII architecture diagram (browser -> frontend nginx -> backend -> mongo, plus the uploads volume and mongo-express), full folder structure
+  2. **Installation & Running**: clone, copy `.env.example`, `docker compose up --build` + URLs (app :3000, health :5000, mongo-express :8081), down vs down -v, local run without Docker (backend + frontend steps, :5173), Postman run steps (Postman app + CLI, empty db, rate limit note)
+  3. **Configuration**: every env var for root `.env`, `backend/.env`, `frontend/.env` (placeholders only, no real values), plus what compose sets itself
+  4. **API**: table of every endpoint with auth + success code (incl. **search** and **/uploads**), employee fields, search rules + example response, picture upload rules, error JSON shape, status code table (400/401/403/404/409/413/429/500)
+  5. **Authentication & Authorization**: signup/login/JWT/middleware, ownership queries, 403 vs 404, two-user test, frontend session/guards/logout/expired
+  6. **Security**: bcrypt, JWT, Helmet (+ the CORP setting), CORS, rate limits, validation, search injection protection, upload safety, errors, secrets, docker (non-root, mongo not exposed)
+  7. **Frontend**: routes table, main components, session, Axios config (interceptors), error messages, React Query, **Vite build-time env note** + nginx fallback
+  8. **Logging & Health Check**: what is / isn't logged, /health example + 503 + docker healthcheck
+  9. **Known Limitations**: localStorage JWT/no refresh token, in-memory rate limit, upload checks + public urls, no pagination, VITE_API_URL baked in, docker CORS/logs, Postman needs empty db, mongo-express dev only, node 20 EOL
+  10. **Sample Test Credentials**: usera / userb (fake, the ones the Postman collection creates)
+
+**Checks run**
+- Every fact checked against the code: sample users match the Postman signup requests (`usera@test.com` / `userb@test.com`, `Password123`), all 17 Search/Upload Postman requests have `pm.test`, live Helmet headers from the docker backend (CSP, HSTS, X-Frame-Options present, X-Powered-By not), bcrypt 10 rounds (User model), rate limits (rateLimiters.js), limits/rules (validators + multer)
+- Searched the README for anything secret-looking (JWTs, 64-hex secrets): none
+
+**How to test**
+- Open README.md on GitHub after the push (the diagram + tables render there). The links in it point at real folders.
+
+**Things you need to do manually**
+- Nothing. (Part 17 lists the screenshots. If you want them shown in the README, tell me and I'll add a small Screenshots section once you've taken them.)
