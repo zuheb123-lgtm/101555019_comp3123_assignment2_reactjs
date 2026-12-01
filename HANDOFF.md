@@ -16,7 +16,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [x] Part 6 - Vite React app + deps + folders + .env.example
 - [x] Part 7 - axiosClient, authApi, employeeApi, errorMessage util
 - [x] Part 8 - AuthContext, ProtectedRoute, routes, Navbar, logout with replace
-- [ ] Part 9 - Login + Signup pages
+- [x] Part 9 - Login + Signup pages
 - [ ] Part 10 - Employee list page (table, states, delete dialog)
 - [ ] Part 11 - Search controls (backend search, debounced, Clear)
 - [ ] Part 12 - Add employee page (validation, image picker + preview, FormData)
@@ -35,8 +35,8 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 | Deploy backend Docker | /5 | 15 | Not started |
 | Deploy frontend Docker | /5 | 15 | Not started |
 | GitHub commits + README + screenshots | /10 | all, 16, 17 | Not started |
-| Signup | /7 | 9 | Not started |
-| Login + Logout | /8 | 8, 9 | Logout + routing done (Part 8), login page next |
+| Signup | /7 | 9 | Done (Part 9) |
+| Login + Logout | /8 | 8, 9 | Done (Parts 8-9) |
 | List employees good design | /10 | 10 | Not started |
 | Add employee + validation + picture upload | /10 | 2, 3, 12 | Not started |
 | Picture upload backend + frontend | /5 | 2, 3, 12, 13 | Backend done (Parts 2-3) |
@@ -52,7 +52,7 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 - [x] DB name is comp3123_assignment2
 - [x] CORS from env, no wildcard
 - [ ] Helmet allows /uploads images (header done in Part 1, real image check after Part 2)
-- [ ] Rate limit works + 429 shown in UI
+- [x] Rate limit works + 429 shown in UI
 - [ ] Logging excludes passwords/secrets/tokens
 - [x] Upload: type check, size check, unique name, no path traversal, old file deleted
 - [ ] Frontend error messages: 401, 409, 400, expired session, 403, 404, 429, network, bad file
@@ -417,3 +417,49 @@ Due: Sun Dec 6, 2026 11:59 PM (no extensions)
 
 **Things you need to do manually**
 - Nothing.
+---
+
+## Part 9 - Login + Signup pages
+
+**Files created / changed** (all in `frontend/src/`)
+- `utils/authValidation.js` (new): `validateSignup` and `validateLogin`, the same rules as the A1 backend `userValidators.js`:
+  - username: required, 3-30 chars, only letters/numbers/`. _ -`
+  - email: required, valid format, max 100
+  - password (signup): 8-64 chars, needs an uppercase, a lowercase and a number. Login password: required, max 64
+  - login box: required. If it has `@` it must be a valid email, otherwise username max 30
+- `pages/SignupPage.jsx`: controlled form (username, email, password) in an MUI Paper.
+  - Validates on submit, then live as you type after the first submit. Helper text shows the rules.
+  - `useMutation` for the request. While loading, the button is disabled with a spinner + "Creating account...".
+  - Backend errors: 400 -> messages under the fields + alert. 409 "Username/Email already exists" -> alert + under that field. 429/network -> alert (from `getErrorMessage`).
+  - Success -> `/login` (replace) with the username passed along (the backend doesn't return a token on signup)
+- `pages/LoginPage.jsx`: one "Username or email" box + password.
+  - Same validation/loading pattern. 401 -> "Invalid username/email or password" (no redirect, Part 7's skipAuthRedirect). 429 -> rate limit message. Network down -> "Can't reach the server...".
+  - Shows "Account created! You can log in now." + pre-fills the username after signup. Shows "Your session has expired..." when it gets `?expired=1` (from the axios 401 interceptor).
+  - Success -> `login(token, user)` from AuthContext -> `/employees` (replace)
+- Both forms: `noValidate` (we show our own errors), labels on every field, `autoComplete` set (username/email/current-password/new-password), Enter key submits.
+
+**Commands run + output**
+- `npm.cmd run lint` exit 0. `npm.cmd run build` OK. Vite prints the "some chunks are larger than 500 kB" warning (MUI is big), just a warning.
+- Browser test (headless Edge, scratchpad, backend + vite running): **36 passed, 0 failed**. Backend 0 x 5xx, test passwords not in the backend log.
+  - signup: labels work, empty submit -> 3 required errors and **no request sent**, live errors for short/bad-char username, bad email, and each password rule, fixing clears the errors
+  - signup loading: button disabled + "Creating account..." (request slowed down on purpose), Enter key submits
+  - signup success -> /login, success alert, username pre-filled
+  - duplicate username -> 409 alert + username field error. Duplicate email -> 409 alert + email field error.
+  - email `a@b.c` passes the client check but the server rejects it -> "Please fix the following: Email must be a valid email address."
+  - login: empty -> required errors + no request, `bad@` -> email error, 31 chars -> username error
+  - wrong password -> "Invalid username/email or password", stays on /login. Server blocked -> "Can't reach the server..."
+  - login loading: disabled + "Logging in...". Login with username -> /employees, navbar "Hi, <name>", token saved. Logout, then login with email (Enter key) works.
+  - `/login?expired=1` -> session expired warning
+  - kept failing logins -> **429 "Too many login attempts. Please try again after 15 minutes."** shown in the UI
+  - no JS errors in console, no token/password in console
+  - First run was 35/36: the "success alert" check read the page too fast after the redirect (the username pre-fill already passed). Made the test wait for the text and it passed. Not an app bug.
+
+**How to test**
+1. Backend + `npm.cmd run dev` in frontend, open http://localhost:5173/signup
+2. Click Sign Up empty -> 3 errors. Try a weak password -> rule message. Sign up for real -> login page with green alert + username filled in.
+3. Sign up again with the same username -> "Username already exists"
+4. Wrong password -> red alert. Right password -> employees page.
+5. Rate limit: 10+ wrong logins within 15 min -> "Too many login attempts..." (restart the backend to reset it)
+
+**Things you need to do manually**
+- Nothing. Screenshots for later: signup errors, 409, login 401, 429, session expired message.
