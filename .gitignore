@@ -17,3 +17,6 @@ logs/*.log
 # build output
 build/
 dist/
+
+# my local handoff notes (not part of the submission)
+HANDOFF.md

@@ -1,0 +1,1375 @@
+{
+  "info": {
+    "name": "101555019_COMP3123_Assignment2",
+    "description": "COMP3123 Assignment 2 backend API tests (v2.1 export of the v3 yaml collection). Run the user folder first so tokens get set.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "user",
+      "item": [
+        {
+          "name": "Signup - valid (User A)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"usera\",\n  \"email\": \"usera@test.com\",\n  \"password\": \"Password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/user/signup"
+          },
+          "response": []
+        },
+        {
+          "name": "Signup - valid (User B)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"userb\",\n  \"email\": \"userb@test.com\",\n  \"password\": \"Password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/user/signup"
+          },
+          "response": []
+        },
+        {
+          "name": "Signup - duplicate username",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n\"username\": \"usera\", \n\"email\": \"new@test.com\", \n\"password\": \"Password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/user/signup"
+          },
+          "response": []
+        },
+        {
+          "name": "Signup - duplicate email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n\"username\": \"newuser\", \n\"email\": \"usera@test.com\", \n\"password\": \"Password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/user/signup"
+          },
+          "response": []
+        },
+        {
+          "name": "Signup - invalid email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n\"username\": \"userc\", \n\"email\": \"not-an-email\", \n\"password\": \"Password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/user/signup"
+          },
+          "response": []
+        },
+        {
+          "name": "Signup - invalid password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n\"username\": \"userc\", \n\"email\": \"userc@test.com\", \n\"password\": \"abc\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/user/signup"
+          },
+          "response": []
+        },
+        {
+          "name": "Signup - missing fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/user/signup"
+          },
+          "response": []
+        },
+        {
+          "name": "Login - username (User A)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"tokenA\", pm.response.json().token);",
+                  "pm.collectionVariables.set(\"userIdA\", pm.response.json().user._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"usera\", \n\"password\": \n\"Password123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/user/login"
+          },
+          "response": []
+        },
+        {
+          "name": "Login - email (User B)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"tokenB\", pm.response.json().token);",
+                  "pm.collectionVariables.set(\"userIdB\", pm.response.json().user._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"userb@test.com\", \"password\": \"Password123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/user/login"
+          },
+          "response": []
+        },
+        {
+          "name": "Login - invalid credentials",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"usera\", \"password\": \"WrongPass1\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/user/login"
+          },
+          "response": []
+        },
+        {
+          "name": "Login - missing credentials",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/user/login"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Employee - User A",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenA}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Create employee (A) - valid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"empIdA\", pm.response.json().employee._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Alice\",\n  \"last_name\": \"Smith\",\n  \"email\": \"alice.smith@company.com\",\n  \"position\": \"Software Developer\",\n  \"salary\": 75000,\n  \"date_of_joining\": \"2024-03-15\",\n  \"department\": \"Engineering\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees"
+          },
+          "response": []
+        },
+        {
+          "name": "Get all employees (A)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees"
+          },
+          "response": []
+        },
+        {
+          "name": "Get employee by id (A)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees/{{empIdA}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Update employee (A)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"position\": \"Senior Software Developer\",\n  \"salary\": 85000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees/{{empIdA}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Create employee (A) - to delete",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"empIdADelete\", pm.response.json().employee._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Carol\",\n  \"last_name\": \"White\",\n  \"email\": \"carol.white@company.com\",\n  \"position\": \"Intern\",\n  \"salary\": 30000,\n  \"date_of_joining\": \"2025-05-01\",\n  \"department\": \"Marketing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete employee (A)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees?eid={{empIdADelete}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Get deleted employee (A) - not found",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees/{{empIdADelete}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Get employee - invalid id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees/123"
+          },
+          "response": []
+        },
+        {
+          "name": "Create - missing fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees"
+          },
+          "response": []
+        },
+        {
+          "name": "Create - invalid email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"first_name\":\"Dan\",\"last_name\":\"Lee\",\"email\":\"bad-email\",\"position\":\"Dev\",\"salary\":50000,\"date_of_joining\":\"2024-01-10\",\"department\":\"IT\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees"
+          },
+          "response": []
+        },
+        {
+          "name": "Create - invalid salary",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"first_name\":\"Dan\",\"last_name\":\"Lee\",\"email\":\"dan@company.com\",\"position\":\"Dev\",\"salary\":-500,\"date_of_joining\":\"2024-01-10\",\"department\":\"IT\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees"
+          },
+          "response": []
+        },
+        {
+          "name": "Create - invalid date",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"first_name\":\"Dan\",\"last_name\":\"Lee\",\"email\":\"dan@company.com\",\"position\":\"Dev\",\"salary\":50000,\"date_of_joining\":\"2024-13-45\",\"department\":\"IT\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Employee - User B",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenB}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Create employee (B) - valid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"empIdB\", pm.response.json().employee._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Bob\",\n  \"last_name\": \"Jones\",\n  \"email\": \"bob.jones@company.com\",\n  \"position\": \"Accountant\",\n  \"salary\": 62000,\n  \"date_of_joining\": \"2023-09-01\",\n  \"department\": \"Finance\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees"
+          },
+          "response": []
+        },
+        {
+          "name": "Get all employees (B)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees"
+          },
+          "response": []
+        },
+        {
+          "name": "B tries GET A's employee",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees/{{empIdA}}"
+          },
+          "response": []
+        },
+        {
+          "name": "B tries UPDATE A's employee",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"salary\": 1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees/{{empIdA}}"
+          },
+          "response": []
+        },
+        {
+          "name": "B tries DELETE A's employee",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees?eid={{empIdA}}"
+          },
+          "response": []
+        },
+        {
+          "name": "A tries GET B's employee",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees/{{empIdB}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Security  tests",
+      "item": [
+        {
+          "name": "Missing JWT - get employees",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees"
+          },
+          "response": []
+        },
+        {
+          "name": "Missing JWT - create employee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Alice\",\n  \"last_name\": \"Smith\",\n  \"email\": \"alice.smith@company.com\",\n  \"position\": \"Software Developer\",\n  \"salary\": 75000,\n  \"date_of_joining\": \"2024-03-15\",\n  \"department\": \"Engineering\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees"
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid JWT",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "invalid.token.here",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees"
+          },
+          "response": []
+        },
+        {
+          "name": "Expired JWT",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Search",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenA}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Search - by department (A)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const emps = pm.response.json().employees;",
+                  "pm.test('every result belongs to user A', () => emps.forEach(e => pm.expect(e.user).to.eql(pm.collectionVariables.get('userIdA'))));",
+                  "pm.test('every result matches department', () => emps.forEach(e => pm.expect(e.department).to.match(/engineering/i)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees/search?department=engineering"
+          },
+          "response": []
+        },
+        {
+          "name": "Search - by position (A)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const emps = pm.response.json().employees;",
+                  "pm.test('every result belongs to user A', () => emps.forEach(e => pm.expect(e.user).to.eql(pm.collectionVariables.get('userIdA'))));",
+                  "pm.test('every result matches position', () => emps.forEach(e => pm.expect(e.position).to.match(/developer/i)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees/search?position=developer"
+          },
+          "response": []
+        },
+        {
+          "name": "Search - department and position (A)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const emps = pm.response.json().employees;",
+                  "pm.test('every result belongs to user A', () => emps.forEach(e => pm.expect(e.user).to.eql(pm.collectionVariables.get('userIdA'))));",
+                  "pm.test('every result matches both', () => emps.forEach(e => { pm.expect(e.department).to.match(/eng/i); pm.expect(e.position).to.match(/senior/i); }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees/search?department=eng&position=senior"
+          },
+          "response": []
+        },
+        {
+          "name": "Search - no match (A)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('empty list', () => { pm.expect(pm.response.json().employees).to.eql([]); pm.expect(pm.response.json().count).to.eql(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees/search?department=NoSuchDepartment"
+          },
+          "response": []
+        },
+        {
+          "name": "Search - invalid, no params",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees/search"
+          },
+          "response": []
+        },
+        {
+          "name": "Search - invalid, too long",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees/search?department=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "response": []
+        },
+        {
+          "name": "Search - invalid, unknown param",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees/search?department=eng&salary=5"
+          },
+          "response": []
+        },
+        {
+          "name": "Search - user B can't see A's employees",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const emps = pm.response.json().employees;",
+                  "pm.test('every result belongs to user B', () => emps.forEach(e => pm.expect(e.user).to.eql(pm.collectionVariables.get('userIdB'))));",
+                  "pm.test('none of A\\'s employees show up', () => emps.forEach(e => pm.expect(e.user).to.not.eql(pm.collectionVariables.get('userIdA'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees/search?department=engineering"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Upload",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenA}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Create employee with picture (A)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const emp = pm.response.json().employee;",
+                  "pm.test('belongs to user A', () => pm.expect(emp.user).to.eql(pm.collectionVariables.get('userIdA')));",
+                  "pm.test('profile_picture is an /uploads path', () => pm.expect(emp.profile_picture).to.match(/^\\/uploads\\/[a-f0-9]{32}\\.png$/));",
+                  "pm.collectionVariables.set('empIdPic', emp._id);",
+                  "pm.collectionVariables.set('picPathOld', emp.profile_picture);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "first_name",
+                  "value": "Dana",
+                  "type": "text"
+                },
+                {
+                  "key": "last_name",
+                  "value": "Lee",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "dana.lee@company.com",
+                  "type": "text"
+                },
+                {
+                  "key": "position",
+                  "value": "Designer",
+                  "type": "text"
+                },
+                {
+                  "key": "salary",
+                  "value": "58000",
+                  "type": "text"
+                },
+                {
+                  "key": "date_of_joining",
+                  "value": "2024-08-20",
+                  "type": "text"
+                },
+                {
+                  "key": "department",
+                  "value": "Design",
+                  "type": "text"
+                },
+                {
+                  "key": "profile_picture",
+                  "type": "file",
+                  "src": "C:\\Users\\Zuheb\\OneDrive - George Brown College\\Documents\\101555019_comp3123_assignment2_reactjs\\backend\\postman_collection\\test-files\\profile.png",
+                  "contentType": "image/png"
+                }
+              ]
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees"
+          },
+          "response": []
+        },
+        {
+          "name": "Get uploaded picture",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is a png image', () => pm.expect(pm.response.headers.get('Content-Type')).to.eql('image/png'));",
+                  "pm.test('CORP allows cross-origin', () => pm.expect(pm.response.headers.get('Cross-Origin-Resource-Policy')).to.eql('cross-origin'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "http://localhost:5000{{picPathOld}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Update employee with new picture (A)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const emp = pm.response.json().employee;",
+                  "pm.test('picture changed', () => pm.expect(emp.profile_picture).to.not.eql(pm.collectionVariables.get('picPathOld')));",
+                  "pm.test('field updated', () => pm.expect(emp.position).to.eql('Senior Designer'));",
+                  "pm.collectionVariables.set('picPathNew', emp.profile_picture);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "position",
+                  "value": "Senior Designer",
+                  "type": "text"
+                },
+                {
+                  "key": "profile_picture",
+                  "type": "file",
+                  "src": "C:\\Users\\Zuheb\\OneDrive - George Brown College\\Documents\\101555019_comp3123_assignment2_reactjs\\backend\\postman_collection\\test-files\\profile-new.png",
+                  "contentType": "image/png"
+                }
+              ]
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees/{{empIdPic}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Old picture deleted after update",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "http://localhost:5000{{picPathOld}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Create - wrong file type",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is on profile_picture', () => pm.expect(pm.response.json().errors[0].field).to.eql('profile_picture'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "first_name",
+                  "value": "Dana",
+                  "type": "text"
+                },
+                {
+                  "key": "last_name",
+                  "value": "Lee",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "wrong.type@company.com",
+                  "type": "text"
+                },
+                {
+                  "key": "position",
+                  "value": "Designer",
+                  "type": "text"
+                },
+                {
+                  "key": "salary",
+                  "value": "58000",
+                  "type": "text"
+                },
+                {
+                  "key": "date_of_joining",
+                  "value": "2024-08-20",
+                  "type": "text"
+                },
+                {
+                  "key": "department",
+                  "value": "Design",
+                  "type": "text"
+                },
+                {
+                  "key": "profile_picture",
+                  "type": "file",
+                  "src": "C:\\Users\\Zuheb\\OneDrive - George Brown College\\Documents\\101555019_comp3123_assignment2_reactjs\\backend\\postman_collection\\test-files\\not-an-image.txt",
+                  "contentType": "text/plain"
+                }
+              ]
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees"
+          },
+          "response": []
+        },
+        {
+          "name": "Create - file too large",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 413', () => pm.response.to.have.status(413));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "first_name",
+                  "value": "Dana",
+                  "type": "text"
+                },
+                {
+                  "key": "last_name",
+                  "value": "Lee",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "too.large@company.com",
+                  "type": "text"
+                },
+                {
+                  "key": "position",
+                  "value": "Designer",
+                  "type": "text"
+                },
+                {
+                  "key": "salary",
+                  "value": "58000",
+                  "type": "text"
+                },
+                {
+                  "key": "date_of_joining",
+                  "value": "2024-08-20",
+                  "type": "text"
+                },
+                {
+                  "key": "department",
+                  "value": "Design",
+                  "type": "text"
+                },
+                {
+                  "key": "profile_picture",
+                  "type": "file",
+                  "src": "C:\\Users\\Zuheb\\OneDrive - George Brown College\\Documents\\101555019_comp3123_assignment2_reactjs\\backend\\postman_collection\\test-files\\too-large.jpg",
+                  "contentType": "image/jpeg"
+                }
+              ]
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees"
+          },
+          "response": []
+        },
+        {
+          "name": "Upload to other user's employee (B)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "position",
+                  "value": "Hacked",
+                  "type": "text"
+                },
+                {
+                  "key": "profile_picture",
+                  "type": "file",
+                  "src": "C:\\Users\\Zuheb\\OneDrive - George Brown College\\Documents\\101555019_comp3123_assignment2_reactjs\\backend\\postman_collection\\test-files\\profile.png",
+                  "contentType": "image/png"
+                }
+              ]
+            },
+            "url": "http://localhost:5000/api/v1/emp/employees/{{empIdPic}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete employee with picture (A)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "http://localhost:5000/api/v1/emp/employees?eid={{empIdPic}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Picture deleted after employee delete",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "http://localhost:5000{{picPathNew}}"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "tokenA",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenB",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "empIdA",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "empIdADelete",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "empIdB",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "empIdPic",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "picPathOld",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "picPathNew",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userIdA",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userIdB",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
